@@ -2,7 +2,7 @@
 
 A full-stack Event Ticket Booking System built for the **Incubyte Software Craftsperson Apprenticeship Assessment (TDD Kata)** using Test-Driven Development (Red-Green-Refactor), clean SOLID architecture, and transparent AI-assisted workflows.
 
-> **Current Stage:** Phase 2 complete — Authentication and Role-Based Authorization (`POST /api/auth/register`, `POST /api/auth/login`, JWT verification, `USER`/`ADMIN` role middleware) implemented with Red-Green-Refactor TDD. Events, Bookings, and Frontend UI phases will follow next.
+> **Current Stage:** Phase 3 complete — Authentication/Authorization and Event Management & Search APIs (`/api/events`, `/api/events/search`, `/api/events/:id`) implemented with Red-Green-Refactor TDD. Ticket Booking and Frontend UI phases will follow next.
 
 ---
 
@@ -122,9 +122,17 @@ npm run test:coverage --prefix frontend
 
 ## Implemented API Endpoints
 
+### Public & Auth
 - `GET /api/health` (Public) — Health and database connectivity check
-- `POST /api/auth/register` (Public) — Register a standard `USER` account (`{ name, email, password }`), hashes password with bcrypt, ignores/blocks self-assigned admin roles, returns sanitized user and JWT
+- `POST /api/auth/register` (Public) — Register a standard `USER` account (`{ name, email, password }`), hashes password with bcrypt, prevents self-assigned admin roles, returns sanitized user and JWT
 - `POST /api/auth/login` (Public) — Authenticate with `{ email, password }` and issue JWT (`sub`, `email`, `role`)
+
+### Events (JWT Protected)
+- `POST /api/events` (**Admin only**) — Create an event (`eventCode` normalized & unique, future `dateTime`, 2-decimal `ticketPrice` stored in integer minor units, non-negative integer `seatsAvailable`)
+- `GET /api/events` (Authenticated) — List all upcoming events ordered chronologically by `dateTime`
+- `GET /api/events/search` (Authenticated) — Filter upcoming events by `name`, `venue`, `category` (case-insensitive), inclusive `startDate`/`endDate`, and inclusive `minPrice`/`maxPrice`
+- `PUT /api/events/:id` (**Admin only**) — Update event details with duplicate `eventCode` and future-date validation
+- `DELETE /api/events/:id` (**Admin only**) — Delete an event, returning `409 Conflict` when existing bookings reference it
 
 ---
 
@@ -136,11 +144,13 @@ See [docs/design-decisions.md](docs/design-decisions.md) for documented architec
 
 ## My AI Usage
 
-- **AI Tools Used**: Antigravity (AI coding assistant).
-- **How It Was Used**:
+- **AI Tools Used**:
+  - **Antigravity** (AI coding assistant for architecture planning, TDD implementation, test verification, and repository/CI workflows).
+  - **ChatGPT** (external AI guidance used by the candidate for high-level phase structuring, review checklists, and prompt formulation).
+- **How They Were Used**:
   - Analyzed the assessment requirements, API contracts, edge cases, and ambiguities before writing code.
-  - Assisted with scaffolding the initial TypeScript/Express/Prisma backend, React/Tailwind/Vite frontend, Vitest + Supertest testing setup, and GitHub Actions CI configuration.
-  - Guided strict Red-Green-Refactor TDD cycles for Phase 2 authentication: writing failing Vitest/Supertest tests first for registration, login, JWT validation, and role authorization, implementing minimal passing code, and refactoring `AuthService` to depend on `IPasswordHasher` and `ITokenService` abstractions.
-  - All generated code, tests, coverage results, and security checks (bcrypt hashing, privilege-escalation prevention, non-hardcoded secrets) were verified locally before committing.
-- **Reflection**: Enforcing test-first Red-Green-Refactor cycles kept AI assistance disciplined—writing failing assertions before implementation prevented premature boilerplate and ensured every security edge case (expired tokens, wrong signatures, privilege escalation attempts) was explicitly tested against a persistent SQLite database. *(This section will continue to be updated as remaining phases are implemented.)*
-- **Raw Session History**: Stored unedited (with only personal email and local machine user paths redacted) in `prompts/`.
+  - Used ChatGPT externally to structure phase-by-phase review gates and quality checklists, and used Antigravity to inspect the codebase, write failing tests first, implement modular Express/Prisma layers, and verify CI runs.
+  - Followed strict Red-Green-Refactor TDD across Phase 2 (Authentication & RBAC) and Phase 3 (Events CRUD & Search, minor-unit money conversion, case-insensitive filtering, and booking-safe deletion checks).
+  - All generated code, tests, coverage reports, and edge-case validations were verified locally and in GitHub Actions before committing.
+- **Reflection**: Combining external structured planning with test-first Red-Green-Refactor execution kept AI usage transparent, disciplined, and easy to explain—every business rule is backed by an explicit failing-then-passing test against a real persistent SQLite database. *(This section will continue to be updated as remaining phases are implemented.)*
+- **Raw Session History**: Raw Antigravity session logs are stored unedited (with only personal email and local machine user paths redacted) in `prompts/`. External ChatGPT prompt logs will also be added to `prompts/` if exported prior to final submission.
