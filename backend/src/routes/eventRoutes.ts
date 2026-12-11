@@ -1,0 +1,19 @@
+import { Router } from 'express';
+import type { EventController } from '../controllers/eventController.js';
+import { authenticate, requireRole } from '../middlewares/authMiddleware.js';
+import type { ITokenService } from '../services/tokenService.js';
+
+/**
+ * Builds the Express router for protected /api/events endpoints.
+ */
+export function createEventRouter(
+  eventController: EventController,
+  tokenService: ITokenService,
+): Router {
+  const router = Router();
+
+  router.use(authenticate(tokenService));
+  router.post('/', requireRole('ADMIN'), eventController.create);
+
+  return router;
+}
