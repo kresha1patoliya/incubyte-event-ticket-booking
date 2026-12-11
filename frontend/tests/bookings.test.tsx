@@ -151,7 +151,7 @@ describe('My Bookings & Cancellation', () => {
     renderBookingsPage();
 
     expect(await screen.findByText('Craft Summit')).toBeInTheDocument();
-    expect(screen.getByText('$90.00')).toBeInTheDocument();
+    expect(screen.getByText('₹90.00')).toBeInTheDocument();
 
     const cancelledCard = screen.getByText('Cancelled Jazz').closest('article')!;
     expect(

@@ -85,7 +85,7 @@ describe('Admin Dashboard Event Management', () => {
     await user.type(within(dialog).getByLabelText(/venue/i), 'Grand Ballroom');
     await user.selectOptions(within(dialog).getByLabelText(/category/i), 'conference');
     await user.type(within(dialog).getByLabelText(/date & time/i), '2027-05-15T18:00');
-    await user.type(within(dialog).getByLabelText(/ticket price/i), '75');
+    await user.type(within(dialog).getByLabelText(/ticket price \(₹\)/i), '75');
     await user.type(within(dialog).getByLabelText(/seats available/i), '120');
     await user.click(within(dialog).getByRole('button', { name: /save event/i }));
 
@@ -145,6 +145,7 @@ describe('Admin Dashboard Event Management', () => {
     await user.click(within(editDialog).getByRole('button', { name: /save event/i }));
 
     expect(await screen.findByText('Tech Meetup Updated')).toBeInTheDocument();
+    expect(screen.getByText('₹55.00')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /add seats/i }));
     const seatsDialog = screen.getByRole('dialog');

@@ -104,7 +104,7 @@ describe('Events Dashboard, Search & Ticket Booking', () => {
 
     expect(await screen.findByText('Craft Summit')).toBeInTheDocument();
     expect(screen.getByText('EVT-OPEN')).toBeInTheDocument();
-    expect(screen.getByText('$45.00')).toBeInTheDocument();
+    expect(screen.getByText('₹45.00')).toBeInTheDocument();
     expect(screen.getByText('12 seats left')).toBeInTheDocument();
 
     const soldCard = screen.getByText('Sold Out Concert').closest('article')!;
@@ -213,8 +213,8 @@ describe('Events Dashboard, Search & Ticket Booking', () => {
 
     await user.type(screen.getByLabelText(/search name/i), 'Jazz');
     await user.selectOptions(screen.getByLabelText(/category/i), 'concert');
-    await user.type(screen.getByLabelText(/min price/i), '20');
-    await user.type(screen.getByLabelText(/max price/i), '60');
+    await user.type(screen.getByLabelText(/min price \(₹\)/i), '20');
+    await user.type(screen.getByLabelText(/max price \(₹\)/i), '60');
     await user.click(screen.getByRole('button', { name: /^search$/i }));
 
     expect(await screen.findByText('Jazz Night')).toBeInTheDocument();
@@ -278,13 +278,13 @@ describe('Events Dashboard, Search & Ticket Booking', () => {
     await user.click(screen.getByRole('button', { name: /^book$/i }));
 
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getAllByText('$25.50')).toHaveLength(2);
+    expect(within(dialog).getAllByText('₹25.50')).toHaveLength(2);
 
     const qtyInput = within(dialog).getByLabelText(/number of tickets/i);
     await user.clear(qtyInput);
     await user.type(qtyInput, '3');
 
-    expect(within(dialog).getByText('$76.50')).toBeInTheDocument();
+    expect(within(dialog).getByText('₹76.50')).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: /confirm booking/i }));
 
