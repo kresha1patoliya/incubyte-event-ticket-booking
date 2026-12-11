@@ -1,15 +1,59 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Navbar } from './components/Navbar';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { AuthProvider } from './context/AuthContext';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { EventsDashboardPage } from './pages/EventsDashboardPage';
+import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
+import { RegisterPage } from './pages/RegisterPage';
+
+export function AppRoutes() {
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <Navbar />
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <EventsDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bookings"
+            element={
+              <ProtectedRoute>
+                <MyBookingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
+
 export function App() {
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <div className="max-w-lg w-full rounded-2xl bg-white p-8 shadow-sm border border-slate-200 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Event Ticket Booking System
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Phase 0 &amp; Phase 1 project foundation ready. Application features will be built next via TDD.
-        </p>
-      </div>
-    </main>
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 

@@ -1,13 +1,16 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App';
 
 describe('App Smoke Test', () => {
-  it('renders the application heading', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('renders the EventPass brand and redirects unauthenticated visitors to Sign In', () => {
     render(<App />);
 
-    expect(
-      screen.getByRole('heading', { name: /event ticket booking system/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/eventpass/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
   });
 });
