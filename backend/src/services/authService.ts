@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { ConflictError } from '../domain/errors.js';
+import { ConflictError, UnauthorizedError } from '../domain/errors.js';
 import type { UserRecord, UserRole } from '../domain/types.js';
 import type { IUserRepository } from '../repositories/interfaces.js';
 import type { ITokenService } from './tokenService.js';
@@ -14,6 +14,11 @@ export interface PublicUser {
 
 export interface RegisterInput {
   name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
   email: string;
   password: string;
 }
@@ -69,6 +74,31 @@ export class AuthService {
 
     return {
       user: toPublicUser(createdUser),
+      token,
+    };
+  }
+
+  async login(input: LoginInput): Promise<AuthResult> {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const user = await this.userRepository.findByEmail(normalizedEmail);
+
+    if (!user) {
+      throw new UnauthorizedError('Invalid email or password');
+    }
+
+    const passwordMatches = await bcrypt.compare(input.password, user.passwordHash);
+    if (!passwordMatches) {
+      throw new UnauthorizedError('Invalid email or password');
+    }
+
+    const token = this.tokenService.sign({
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    });
+
+    return {
+      user: toPublicUser(user),
       token,
     };
   }
