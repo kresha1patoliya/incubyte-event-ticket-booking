@@ -2,7 +2,7 @@
 
 A full-stack Event Ticket Booking System built for the **Incubyte Software Craftsperson Apprenticeship Assessment (TDD Kata)** using Test-Driven Development (Red-Green-Refactor), clean SOLID architecture, and transparent AI-assisted workflows.
 
-> **Current Stage:** Phase 3 complete — Authentication/Authorization and Event Management & Search APIs (`/api/events`, `/api/events/search`, `/api/events/:id`) implemented with Red-Green-Refactor TDD. Ticket Booking and Frontend UI phases will follow next.
+> **Current Stage:** Phase 4 complete — All Backend REST APIs (Authentication, Event Management & Search, Atomic Ticket Booking, Admin Seat Addition, Booking History, and Booking Cancellation) are implemented and verified with Red-Green-Refactor TDD. Phase 5 (React + Tailwind Frontend SPA) and final documentation/test report deliverables follow next.
 
 ---
 
@@ -134,6 +134,12 @@ npm run test:coverage --prefix frontend
 - `PUT /api/events/:id` (**Admin only**) — Update event details with duplicate `eventCode` and future-date validation
 - `DELETE /api/events/:id` (**Admin only**) — Delete an event, returning `409 Conflict` when existing bookings reference it
 
+### Bookings & Seat Management (JWT Protected)
+- `POST /api/events/:id/book` (Authenticated) — Atomically book `{ tickets }` for an upcoming event, compute snapshot `totalPrice` in minor units, and decrement `seatsAvailable`
+- `POST /api/events/:id/add-seats` (**Admin only**) — Atomically add `{ seats }` to an event's `seatsAvailable`
+- `GET /api/bookings/me` (Authenticated) — List the logged-in user's booking history with event metadata and status (`confirmed` | `cancelled`)
+- `POST /api/bookings/:id/cancel` (Booking owner only) — Atomically cancel a booking before event start (`409` on duplicate cancel, `403` for non-owners, `400` after event start) and restore `seatsAvailable`
+
 ---
 
 ## Design Decisions & Ambiguity Resolutions
@@ -150,7 +156,7 @@ See [docs/design-decisions.md](docs/design-decisions.md) for documented architec
 - **How They Were Used**:
   - Analyzed the assessment requirements, API contracts, edge cases, and ambiguities before writing code.
   - Used ChatGPT externally to structure phase-by-phase review gates and quality checklists, and used Antigravity to inspect the codebase, write failing tests first, implement modular Express/Prisma layers, and verify CI runs.
-  - Followed strict Red-Green-Refactor TDD across Phase 2 (Authentication & RBAC) and Phase 3 (Events CRUD & Search, minor-unit money conversion, case-insensitive filtering, and booking-safe deletion checks).
+  - Followed strict Red-Green-Refactor TDD across Phase 2 (Authentication & RBAC), Phase 3 (Events CRUD & Search, minor-unit money conversion, case-insensitive filtering, booking-safe deletion checks), and Phase 4 (Atomic transactional booking/cancellation, concurrency race-condition protection, seat restoration, and ownership enforcement).
   - All generated code, tests, coverage reports, and edge-case validations were verified locally and in GitHub Actions before committing.
 - **Reflection**: Combining external structured planning with test-first Red-Green-Refactor execution kept AI usage transparent, disciplined, and easy to explain—every business rule is backed by an explicit failing-then-passing test against a real persistent SQLite database. *(This section will continue to be updated as remaining phases are implemented.)*
 - **Raw Session History**: Raw Antigravity session logs are stored unedited (with only personal email and local machine user paths redacted) in `prompts/`. External ChatGPT prompt logs will also be added to `prompts/` if exported prior to final submission.
