@@ -22,12 +22,57 @@ export class PrismaEventRepository implements IEventRepository {
     return this.prisma.event.findUnique({ where: { eventCode } });
   }
 
-  async findUpcoming(_referenceTime: Date): Promise<EventRecord[]> {
-    throw new Error('Not implemented yet');
+  async findUpcoming(referenceTime: Date): Promise<EventRecord[]> {
+    return this.prisma.event.findMany({
+      where: {
+        dateTime: { gt: referenceTime },
+      },
+      orderBy: { dateTime: 'asc' },
+    });
   }
 
-  async search(_filters: EventSearchFilters): Promise<EventRecord[]> {
-    throw new Error('Not implemented yet');
+  async search(filters: EventSearchFilters): Promise<EventRecord[]> {
+    const referenceTime = filters.referenceTime ?? new Date();
+
+    const dateTimeWhere: Prisma.DateTimeFilter = {
+      gt: referenceTime,
+      ...(filters.startDate ? { gte: filters.startDate } : {}),
+      ...(filters.endDate ? { lte: filters.endDate } : {}),
+    };
+
+    const priceWhere: Prisma.IntFilter | undefined =
+      filters.minPriceCents !== undefined || filters.maxPriceCents !== undefined
+        ? {
+            ...(filters.minPriceCents !== undefined
+              ? { gte: filters.minPriceCents }
+              : {}),
+            ...(filters.maxPriceCents !== undefined
+              ? { lte: filters.maxPriceCents }
+              : {}),
+          }
+        : undefined;
+
+    const candidates = await this.prisma.event.findMany({
+      where: {
+        dateTime: dateTimeWhere,
+        ...(priceWhere ? { ticketPriceCents: priceWhere } : {}),
+        ...(filters.category ? { category: filters.category } : {}),
+      },
+      orderBy: { dateTime: 'asc' },
+    });
+
+    const nameFilter = filters.name?.toLowerCase();
+    const venueFilter = filters.venue?.toLowerCase();
+
+    return candidates.filter((event) => {
+      if (nameFilter && !event.name.toLowerCase().includes(nameFilter)) {
+        return false;
+      }
+      if (venueFilter && !event.venue.toLowerCase().includes(venueFilter)) {
+        return false;
+      }
+      return true;
+    });
   }
 
   async create(input: CreateEventInput): Promise<EventRecord> {

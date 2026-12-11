@@ -1,6 +1,48 @@
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
+import { ValidationError } from '../domain/errors.js';
 import type { EventService } from '../services/eventService.js';
+
+const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseQueryString(value: unknown): string | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function parseQueryDate(value: unknown, boundary: 'start' | 'end'): Date | undefined {
+  const raw = parseQueryString(value);
+  if (!raw) {
+    return undefined;
+  }
+
+  const normalized =
+    boundary === 'end' && DATE_ONLY_REGEX.test(raw)
+      ? `${raw}T23:59:59.999Z`
+      : raw;
+
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new ValidationError(`Invalid ${boundary}Date query parameter`);
+  }
+  return parsed;
+}
+
+function parseQueryNumber(value: unknown, fieldName: string): number | undefined {
+  const raw = parseQueryString(value);
+  if (!raw) {
+    return undefined;
+  }
+
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) {
+    throw new ValidationError(`Invalid ${fieldName} query parameter`);
+  }
+  return parsed;
+}
 
 const eventPayloadSchema = z.object({
   eventCode: z
@@ -49,6 +91,36 @@ export class EventController {
       const payload = eventPayloadSchema.parse(req.body);
       const event = await this.eventService.createEvent(payload);
       res.status(201).json({ event });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  listUpcoming = async (
+    _req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const events = await this.eventService.listUpcomingEvents();
+      res.status(200).json({ events });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  search = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const events = await this.eventService.searchEvents({
+        name: parseQueryString(req.query.name),
+        venue: parseQueryString(req.query.venue),
+        category: parseQueryString(req.query.category),
+        startDate: parseQueryDate(req.query.startDate, 'start'),
+        endDate: parseQueryDate(req.query.endDate, 'end'),
+        minPrice: parseQueryNumber(req.query.minPrice, 'minPrice'),
+        maxPrice: parseQueryNumber(req.query.maxPrice, 'maxPrice'),
+      });
+      res.status(200).json({ events });
     } catch (error) {
       next(error);
     }

@@ -13,6 +13,8 @@ export function createEventRouter(
   const router = Router();
 
   router.use(authenticate(tokenService));
+  router.get('/', eventController.listUpcoming);
+  router.get('/search', eventController.search);
   router.post('/', requireRole('ADMIN'), eventController.create);
 
   return router;

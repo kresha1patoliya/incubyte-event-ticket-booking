@@ -26,6 +26,16 @@ export interface EventMutationInput {
   seatsAvailable: number;
 }
 
+export interface EventSearchQuery {
+  name?: string;
+  venue?: string;
+  category?: string;
+  startDate?: Date;
+  endDate?: Date;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
 export function toPublicEvent(event: EventRecord): PublicEvent {
   return {
     id: event.id,
@@ -78,5 +88,49 @@ export class EventService {
     });
 
     return toPublicEvent(created);
+  }
+
+  async listUpcomingEvents(now: Date = new Date()): Promise<PublicEvent[]> {
+    const events = await this.eventRepository.findUpcoming(now);
+    return events.map(toPublicEvent);
+  }
+
+  async searchEvents(
+    query: EventSearchQuery,
+    now: Date = new Date(),
+  ): Promise<PublicEvent[]> {
+    if (
+      query.startDate &&
+      query.endDate &&
+      query.startDate.getTime() > query.endDate.getTime()
+    ) {
+      throw new ValidationError('startDate cannot be after endDate');
+    }
+
+    const minPriceCents =
+      query.minPrice !== undefined ? priceToCents(query.minPrice) : undefined;
+    const maxPriceCents =
+      query.maxPrice !== undefined ? priceToCents(query.maxPrice) : undefined;
+
+    if (
+      minPriceCents !== undefined &&
+      maxPriceCents !== undefined &&
+      minPriceCents > maxPriceCents
+    ) {
+      throw new ValidationError('minPrice cannot be greater than maxPrice');
+    }
+
+    const events = await this.eventRepository.search({
+      name: query.name?.trim() || undefined,
+      venue: query.venue?.trim() || undefined,
+      category: query.category?.trim().toLowerCase() || undefined,
+      startDate: query.startDate,
+      endDate: query.endDate,
+      minPriceCents,
+      maxPriceCents,
+      referenceTime: now,
+    });
+
+    return events.map(toPublicEvent);
   }
 }
