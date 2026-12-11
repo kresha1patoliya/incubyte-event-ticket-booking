@@ -1,0 +1,78 @@
+# Test Report — Event Ticket Booking System
+
+Generated from verified local runs of Vitest + Supertest (backend) and Vitest + React Testing Library (frontend) against persistent SQLite (`test.db`), plus live Chromium E2E verification.
+
+---
+
+## Summary
+
+| Suite | Runner | Test Files | Tests Passed | Statements | Branches | Functions | Lines |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **Backend** (`backend/`) | Vitest 5.1.2 + Supertest | 13 | **57 / 57** | 88.58% | 76.52% | 95.74% | 88.77% |
+| **Frontend** (`frontend/`) | Vitest 5.1.2 + RTL | 5 | **18 / 18** | 84.03% | 76.39% | 84.24% | 86.44% |
+| **Total** | — | **18** | **75 / 75** | — | — | — | — |
+
+- **ESLint**: Passed (`0` errors) across both `backend` and `frontend`.
+- **TypeScript (`tsc`)**: Passed (`0` errors) across both `backend` and `frontend`.
+- **Production Builds**: Passed (`tsc -p tsconfig.build.json` and `tsc -b && vite build`).
+
+---
+
+## Backend Test Breakdown (13 Files, 57 Tests)
+
+| Test File | Tests | Scope Verified |
+|---|---:|---|
+| `tests/health.test.ts` | 2 | Express `/api/health` + SQLite connectivity, env-based admin seed |
+| `tests/env.test.ts` | 2 | Required `JWT_SECRET` (min 16 chars), `JWT_EXPIRES_IN`, `DATABASE_URL` |
+| `tests/security.errorHandler.test.ts` | 2 | Malformed JSON body (`400 VALIDATION_ERROR`), generic `500` without stack/secret leaks |
+| `tests/auth.register.test.ts` | 4 | Registration (`201`), bcrypt hashing, duplicate email (`409`), validation (`400`), privilege escalation prevention |
+| `tests/auth.login.test.ts` | 5 | User & seeded Admin login (`200`), JWT claims, wrong password (`401`), nonexistent email (`401`), validation (`400`) |
+| `tests/auth.middleware.test.ts` | 6 | Missing/invalid/expired JWT (`401`), valid `req.user`, `USER` blocked on admin route (`403`), `ADMIN` allowed (`200`) |
+| `tests/events.create.test.ts` | 5 | Admin event creation (`201`), code/category normalization, `401`/`403`, duplicate `eventCode` (`409`), past date/price/seat validation (`400`) |
+| `tests/events.read.test.ts` | 7 | Auth protection (`401`), empty list, chronological upcoming events, case-insensitive `name`/`venue`/`category`, inclusive date/price bounds, invalid/inverted ranges (`400`) |
+| `tests/events.manage.test.ts` | 5 | Admin-only `PUT`/`DELETE`, keeping own `eventCode`, `404`/`409`/`400` validation, blocking delete when bookings exist (`409`) |
+| `tests/events.addSeats.test.ts` | 3 | Admin `add-seats` (`200`) making sold-out events bookable, `401`/`403`/`404`/`400` |
+| `tests/bookings.create.test.ts` | 7 | Atomic booking (`201`), backend minor-unit price calculation, price snapshot immutability, invalid/sold-out/past rejection, **5-way concurrent booking race condition** |
+| `tests/bookings.history.test.ts` | 3 | Auth protection (`401`), empty booking history, isolated per-user booking history |
+| `tests/bookings.cancel.test.ts` | 6 | Owner-only cancel (`200`) + seat restoration, non-owner/admin denied (`403`), double-cancel (`409`), started-event rollback (`400`), **3-way concurrent cancellation** |
+
+### Backend Key Module Coverage (`@vitest/coverage-v8`)
+
+- `src/config/env.ts`: `100%` statements / `100%` lines
+- `src/domain/errors.ts`: `100%` statements / `100%` lines
+- `src/routes/*.ts`: `100%` statements / `100%` lines
+- `src/middlewares/errorHandler.ts`: `100%` statements / `100%` lines
+- `src/services/`: `95.34%` statements / `95.34%` lines (`authService.ts` `100%`, `passwordHasher.ts` `100%`, `eventService.ts` `97.36%`, `bookingService.ts` `90%`)
+- `src/controllers/`: `96.07%` statements / `96.07%` lines
+
+---
+
+## Frontend Test Breakdown (5 Files, 18 Tests)
+
+| Test File | Tests | Scope Verified |
+|---|---:|---|
+| `tests/App.test.tsx` | 1 | App shell rendering & unauthenticated redirect to `/login` |
+| `tests/auth.test.tsx` | 6 | Login/register validation & API errors, session persistence, expired JWT redirect, `USER` vs `ADMIN` RBAC, Logout, mobile menu, `401` expiry handling |
+| `tests/events.test.tsx` | 5 | Loading/error states, disabled `Sold Out` / `Started` buttons, `Details` modal, multi-filter search & reset, booking modal live total & seat refresh |
+| `tests/bookings.test.tsx` | 3 | Loading/empty/error states, conditional `Cancel Booking` visibility, cancellation confirmation modal & status update |
+| `tests/admin.test.tsx` | 3 | Admin create event modal, edit event flow, add-seats modal, delete confirmation & `409` conflict banner |
+
+### Frontend Key Module Coverage (`@vitest/coverage-v8`)
+
+- `src/App.tsx`: `100%` statements / `100%` lines
+- `src/components/ConfirmDialog.tsx`, `EventDetailsModal.tsx`, `Modal.tsx`, `ProtectedRoute.tsx`: `100%` statements / `100%` lines
+- `src/services/apiClient.ts`: `97.87%` statements / `100%` lines
+- `src/pages/LoginPage.tsx`: `93.33%` statements / `93.33%` lines
+- `src/pages/MyBookingsPage.tsx`: `88.09%` statements / `92.30%` lines
+- `src/context/AuthContext.tsx`: `87.71%` statements / `87.03%` lines
+
+---
+
+## Live Browser E2E Verification
+
+Verified end-to-end against real running Express + Prisma/SQLite + React/Vite servers (`http://localhost:5173` & `http://localhost:4000`) with **0 console errors** and **0 failed network requests**:
+- Registration, invalid input validation, login, logout, and `/admin` RBAC enforcement (`Admin Access Required`).
+- Admin Create, Edit, Add Seats, Details, and Delete workflows.
+- Multi-filter event search & reset, booking with live backend-consistent totals, and `My Bookings` cancellation with seat restoration.
+- Full server stop/restart persistence check confirming SQLite state and user sessions survive application restarts.
+- Mobile (`390x844`) responsive layout and navigation menu toggle.

@@ -1,44 +1,95 @@
-# Event Ticket Booking System
+# Event Ticket Booking System (`EventPass`)
 
-A full-stack Event Ticket Booking System built for the **Incubyte Software Craftsperson Apprenticeship Assessment (TDD Kata)** using Test-Driven Development (Red-Green-Refactor), clean SOLID architecture, and transparent AI-assisted workflows.
+A full-stack **Event Ticket Booking System** built for the **Incubyte Software Craftsperson Apprenticeship Assessment (TDD Kata)** using strict **Red-Green-Refactor Test-Driven Development**, clean **SOLID** architecture, persistent **SQLite** storage via **Prisma ORM**, and a responsive **React + Tailwind CSS** Single-Page Application.
 
-> **Current Stage:** Phase 5 complete — Full-stack Event Ticket Booking System implemented end-to-end (Backend REST APIs + React/Tailwind SPA), verified with unit/integration/UI tests, live Chromium browser E2E checks, and GitHub Actions CI. Final test report & submission polish follow in Phase 6.
+---
+
+## Overview & Key Features
+
+### Standard User Capabilities
+- **Authentication**: Register a standard `USER` account (`bcryptjs` password hashing) and sign in with JWT session persistence (`localStorage` + automatic expiration handling).
+- **Upcoming Events Dashboard**: Browse all upcoming events sorted chronologically, view event codes, categories, venues, ticket prices, and remaining seats.
+- **Multi-Filter Search**: Filter upcoming events by name, venue, category, date range, and price range (with range validation and instant reset).
+- **Event Details & Booking**: Inspect full event details, preview live total price calculation, and reserve tickets (`Book` button is disabled when an event is sold out or has already started).
+- **My Bookings & Cancellation**: View personal booking history (`confirmed` / `cancelled`) and cancel eligible upcoming bookings with confirmation, automatically restoring seats.
+
+### Administrator Capabilities
+- **Role-Protected Admin Dashboard**: Accessible only to `ADMIN` users provisioned via secure environment-based seeding.
+- **Event Management**: Create events (with normalized unique `eventCode`, future `dateTime`, 2-decimal pricing), edit event details, view event details, add additional seats (`add-seats`), and delete unbooked events (deletion is safely blocked with `409 Conflict` when bookings exist).
 
 ---
 
 ## Technology Stack
 
-- **Backend**: Node.js (`26` LTS, `>=22.0.0`), TypeScript, Express 5, Zod, `bcryptjs`, `jsonwebtoken`
+- **Backend**: Node.js (`v22+` LTS, tested on `v26.15.0`), TypeScript, Express 5, Zod, `bcryptjs`, `jsonwebtoken`, `helmet`, `cors`
 - **Database & ORM**: Prisma ORM (`v6`) + persistent SQLite (`dev.db` / `test.db`)
-- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router
-- **Testing**: Vitest, Supertest, React Testing Library, `@vitest/coverage-v8`
-- **Code Quality & CI**: ESLint, TypeScript `tsc`, GitHub Actions CI
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7
+- **Testing & Coverage**: Vitest 5, Supertest, React Testing Library, `@vitest/coverage-v8`
+- **Linting & CI**: ESLint 10, TypeScript `tsc`, GitHub Actions CI
 
 ---
 
-## Project Structure
+## Architecture & SOLID Design
+
+### Backend (`backend/src/`)
+Follows a clean layered architecture separating transport, domain rules, and persistence:
+- **Routes & Controllers** (`routes/`, `controllers/`): Parse and validate HTTP inputs/queries with Zod and map requests to service calls without embedding business rules.
+- **Services** (`services/`): Pure business orchestration (`AuthService`, `EventService`, `BookingService`) depending on repository/hashing/token abstractions (`IUserRepository`, `IEventRepository`, `IBookingRepository`, `IPasswordHasher`, `ITokenService`) for Dependency Inversion.
+- **Repositories & Transactions** (`repositories/`, `infrastructure/`): Prisma-backed implementations using atomic conditional updates inside `prisma.$transaction` (with `connection_limit=1` for SQLite write serialization and transient lock retry) to prevent overselling or double-cancellation under concurrent requests.
+- **Domain & Middleware** (`domain/`, `middlewares/`): Typed error hierarchy (`ValidationError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`), minor-unit integer cent conversions (`money.ts`), centralized `errorHandler`, and JWT/RBAC middlewares (`authenticate`, `requireRole`).
+
+### Frontend (`frontend/src/`)
+- **Typed API Client** (`services/apiClient.ts`): Central `fetch` wrapper attaching Bearer tokens, mapping backend errors, and triggering logout on `401 Unauthorized`.
+- **Auth Session Context** (`context/AuthContext.tsx`): Manages authenticated user state, `localStorage` persistence, and client-side JWT expiration checks.
+- **Reusable Accessible UI** (`components/`, `pages/`): Shared `Modal`, `ConfirmDialog`, `EventDetailsModal`, `BookingModal`, `EventFormModal`, `AddSeatsModal`, `ProtectedRoute`, and responsive `Navbar`.
+
+---
+
+## Project Folder Structure
 
 ```text
 .
-├── .github/workflows/ci.yml   # Automated lint, typecheck, test+coverage, and build
-├── backend/                   # Express + TypeScript + Prisma REST API
-│   ├── prisma/                # Prisma schema, migrations, and secure admin seed script
-│   ├── src/                   # Domain types/errors, repositories, middlewares, Express app
-│   └── tests/                 # Integration/unit tests against persistent SQLite test DB
-├── frontend/                  # React + TypeScript + Tailwind CSS SPA
-│   ├── src/                   # Application entry & UI components
-│   └── tests/                 # Component & UI behavior tests
-├── docs/                      # Design decisions & ambiguity resolutions
-└── prompts/                   # Raw AI session transcripts (per assessment policy)
+├── .github/workflows/ci.yml       # Automated lint, typecheck, test+coverage, and build
+├── backend/
+│   ├── prisma/
+│   │   ├── migrations/            # Prisma SQLite migrations
+│   │   ├── schema.prisma          # User, Event, Booking relational schema
+│   │   └── seed.ts                # Environment-driven ADMIN seed script
+│   ├── src/
+│   │   ├── config/                # Runtime environment validation (Zod)
+│   │   ├── controllers/           # HTTP request parsing & responses
+│   │   ├── domain/                # Errors, domain types, minor-unit money helpers
+│   │   ├── infrastructure/        # Prisma client & SQLite transaction retry helper
+│   │   ├── middlewares/           # JWT auth, RBAC, and centralized error handling
+│   │   ├── repositories/          # Repository interfaces & Prisma implementations
+│   │   ├── routes/                # Express routers (/api/auth, /api/events, /api/bookings)
+│   │   ├── services/              # Auth, Event, Booking, PasswordHasher, Token services
+│   │   ├── app.ts                 # Express app factory
+│   │   └── server.ts              # HTTP entry point
+│   └── tests/                     # 13 Vitest + Supertest integration/unit test files
+├── frontend/
+│   ├── src/
+│   │   ├── components/            # Navbar, ProtectedRoute, reusable modals
+│   │   ├── context/               # AuthContext & useAuth hook
+│   │   ├── pages/                 # Login, Register, Events, MyBookings, AdminDashboard
+│   │   ├── services/              # Typed backend API client
+│   │   ├── types/                 # API TypeScript interfaces
+│   │   └── utils/                 # Formatting & date helpers
+│   └── tests/                     # 5 Vitest + React Testing Library test files
+├── docs/
+│   ├── design-decisions.md        # Ambiguity resolutions & architectural justifications
+│   ├── test-report.md             # Detailed test suite & v8 coverage report
+│   └── screenshots/               # Verified application screenshots
+├── prompts/                       # Raw AI session transcripts (per assessment policy)
+└── package.json                   # Root convenience scripts
 ```
 
 ---
 
-## Local Setup Instructions
+## Local Setup & Installation
 
 ### Prerequisites
-
-- **Node.js**: v22+ LTS (tested with Node.js `v26.15.0` and `npm 11.21.3`)
+- **Node.js**: v22+ LTS (tested with `v26.15.0` and `npm 11.21.3`)
 - **Git**
 
 ### 1. Clone and Install Dependencies
@@ -49,136 +100,151 @@ cd incubyte-event-ticket-booking
 npm run install:all
 ```
 
-### 2. Configure Backend Environment
+### 2. Configure Environment Variables
 
-Copy `backend/.env.example` to `backend/.env` and set secure values (never commit `.env`):
+Never commit `.env` files. Create local `.env` files from the provided examples:
 
+**Linux / macOS:**
 ```bash
 cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 ```
 
-Required variables in `backend/.env`:
-- `DATABASE_URL="file:./dev.db"`
-- `JWT_SECRET` (at least 16 characters; use a strong random string)
-- `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (used only by the admin seed script)
+**Windows (PowerShell):**
+```powershell
+Copy-Item backend\.env.example backend\.env
+Copy-Item frontend\.env.example frontend\.env
+```
 
-### 3. Initialize Database & Seed Admin
+Edit `backend/.env` and set secure values for:
+- `DATABASE_URL="file:./dev.db"`
+- `JWT_SECRET` (minimum 16 characters; use a strong random secret)
+- `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (used only by `npm run seed`)
+
+*(Note on Windows PowerShell: if script execution policy blocks `npm`, run `npm.cmd` and `npx.cmd`, or execute from Command Prompt / Git Bash.)*
+
+### 3. Run Database Migrations & Seed Admin
 
 ```bash
 cd backend
 npx prisma generate
-npx prisma migrate dev
+npx prisma migrate deploy
 npm run seed
+cd ..
 ```
 
-### 4. Configure Frontend Environment
+### 4. Run the Application Locally
 
-Copy `frontend/.env.example` to `frontend/.env`:
-
-```bash
-cp frontend/.env.example frontend/.env
-```
-
-### 5. Run Locally
-
-In separate terminals:
+Start the backend (`http://localhost:4000`) and frontend (`http://localhost:5173`) in separate terminals:
 
 ```bash
-# Backend (http://localhost:4000)
+# Terminal 1: Backend API
 npm run dev --prefix backend
 
-# Frontend (http://localhost:5173)
+# Terminal 2: Frontend SPA
 npm run dev --prefix frontend
 ```
 
+Open `http://localhost:5173` in your browser.
+
 ---
 
-## Available Verification & Test Commands
+## API Endpoint Documentation
 
-From the repository root:
+All `/api/events*` and `/api/bookings*` endpoints require `Authorization: Bearer <token>`.
 
+### Authentication & Health
+| Method | Endpoint | Access | Request Body | Success Response | Error Codes |
+|---|---|---|---|---|---|
+| `GET` | `/api/health` | Public | — | `200 { status, database }` | `500` |
+| `POST` | `/api/auth/register` | Public | `{ name, email, password }` | `201 { user, token }` | `400`, `409` |
+| `POST` | `/api/auth/login` | Public | `{ email, password }` | `200 { user, token }` | `400`, `401` |
+
+### Events
+| Method | Endpoint | Access | Request / Query | Success Response | Error Codes |
+|---|---|---|---|---|---|
+| `POST` | `/api/events` | **Admin** | `{ eventCode, name, venue, category, dateTime, ticketPrice, seatsAvailable }` | `201 { event }` | `400`, `401`, `403`, `409` |
+| `GET` | `/api/events` | Auth | — | `200 { events }` | `401` |
+| `GET` | `/api/events/search` | Auth | `?name=&venue=&category=&startDate=&endDate=&minPrice=&maxPrice=` | `200 { events }` | `400`, `401` |
+| `PUT` | `/api/events/:id` | **Admin** | `{ eventCode, name, venue, category, dateTime, ticketPrice, seatsAvailable }` | `200 { event }` | `400`, `401`, `403`, `404`, `409` |
+| `DELETE` | `/api/events/:id` | **Admin** | — | `200 { message }` | `401`, `403`, `404`, `409` |
+| `POST` | `/api/events/:id/add-seats` | **Admin** | `{ seats }` | `200 { event }` | `400`, `401`, `403`, `404` |
+
+### Bookings
+| Method | Endpoint | Access | Request Body | Success Response | Error Codes |
+|---|---|---|---|---|---|
+| `POST` | `/api/events/:id/book` | Auth | `{ tickets }` | `201 { booking }` | `400`, `401`, `404` |
+| `GET` | `/api/bookings/me` | Auth | — | `200 { bookings }` | `401` |
+| `POST` | `/api/bookings/:id/cancel` | **Owner** | — | `200 { booking }` | `400`, `401`, `403`, `404`, `409` |
+
+---
+
+## Automated Testing, Coverage & CI
+
+### Run Locally (from repository root)
 ```bash
-# Run all linters
-npm run lint
-
-# Run all TypeScript type checks
-npm run typecheck
-
-# Run all backend and frontend tests
-npm test
-
-# Build backend and frontend for production
-npm run build
+npm run lint        # ESLint across backend & frontend
+npm run typecheck   # TypeScript type checks across backend & frontend
+npm test            # Run all 75 backend + frontend tests
+npm run build       # Production TypeScript & Vite builds
 ```
 
-Individual workspace commands with coverage:
-
+Run with coverage reports:
 ```bash
 npm run test:coverage --prefix backend
 npm run test:coverage --prefix frontend
 ```
 
----
+### Verified Test & Coverage Results
+- **Backend**: **13 test files, 57/57 tests passed** — `88.58%` statements, `76.52%` branches, `95.74%` functions, `88.77%` lines.
+- **Frontend**: **5 test files, 18/18 tests passed** — `84.03%` statements, `76.39%` branches, `84.24%` functions, `86.44%` lines.
+- Full suite details: [docs/test-report.md](docs/test-report.md).
 
-## Implemented API Endpoints
-
-### Public & Auth
-- `GET /api/health` (Public) — Health and database connectivity check
-- `POST /api/auth/register` (Public) — Register a standard `USER` account (`{ name, email, password }`), hashes password with bcrypt, prevents self-assigned admin roles, returns sanitized user and JWT
-- `POST /api/auth/login` (Public) — Authenticate with `{ email, password }` and issue JWT (`sub`, `email`, `role`)
-
-### Events (JWT Protected)
-- `POST /api/events` (**Admin only**) — Create an event (`eventCode` normalized & unique, future `dateTime`, 2-decimal `ticketPrice` stored in integer minor units, non-negative integer `seatsAvailable`)
-- `GET /api/events` (Authenticated) — List all upcoming events ordered chronologically by `dateTime`
-- `GET /api/events/search` (Authenticated) — Filter upcoming events by `name`, `venue`, `category` (case-insensitive), inclusive `startDate`/`endDate`, and inclusive `minPrice`/`maxPrice`
-- `PUT /api/events/:id` (**Admin only**) — Update event details with duplicate `eventCode` and future-date validation
-- `DELETE /api/events/:id` (**Admin only**) — Delete an event, returning `409 Conflict` when existing bookings reference it
-
-### Bookings & Seat Management (JWT Protected)
-- `POST /api/events/:id/book` (Authenticated) — Atomically book `{ tickets }` for an upcoming event, compute snapshot `totalPrice` in minor units, and decrement `seatsAvailable`
-- `POST /api/events/:id/add-seats` (**Admin only**) — Atomically add `{ seats }` to an event's `seatsAvailable`
-- `GET /api/bookings/me` (Authenticated) — List the logged-in user's booking history with event metadata and status (`confirmed` | `cancelled`)
-- `POST /api/bookings/:id/cancel` (Booking owner only) — Atomically cancel a booking before event start (`409` on duplicate cancel, `403` for non-owners, `400` after event start) and restore `seatsAvailable`
+### GitHub Actions CI
+Every push and pull request to `main` runs [.github/workflows/ci.yml](.github/workflows/ci.yml) on `ubuntu-latest` (Node.js 26), executing `npm ci`, `prisma generate`, ESLint, `tsc`, Vitest coverage tests, and production builds for both `backend` and `frontend`.
 
 ---
 
-## Screenshots
+## Design Decisions & Known Limitations
 
-### Sign In & Authentication
-![Sign In Page](docs/screenshots/login.png)
+- **Design Decisions**: Documented in [docs/design-decisions.md](docs/design-decisions.md) (including env-based admin seeding, protected `/api/events*`, blocking event deletion when bookings exist, future-date constraints, inclusive search bounds, uppercase `eventCode` normalization, integer minor-unit pricing, and atomic SQLite transactions).
+- **Known Limitations**:
+  - **SQLite single-writer pooling**: Uses `connection_limit=1` on SQLite `file:` URLs for safe concurrent transactions. For high-throughput multi-instance cloud deployments, switching `prisma/schema.prisma` to `postgresql` is recommended.
+  - **Dependency Audit Note**: `frontend` has `0` npm vulnerabilities. `backend` `npm audit` reports 4 advisories in transitive CLI dependencies (`deepmerge-ts` / `effect` via `@prisma/config` in Prisma 6.19.3) whose auto-fix requires a breaking major upgrade to Prisma 7; these are build/CLI tooling dependencies rather than Express HTTP runtime handlers.
 
-### Upcoming Events Dashboard & Multi-Filter Search
+---
+
+## Application Screenshots
+
+### Sign In & Registration
+![Login Page](docs/screenshots/login.png)
+![Registration Page](docs/screenshots/register.png)
+
+### Events Dashboard & Search Filtering
 ![Upcoming Events Dashboard](docs/screenshots/events-dashboard.png)
+![Search and Filtering](docs/screenshots/search-filter.png)
 
-### Event Booking Modal & Live Total Calculation
+### Ticket Booking & My Bookings
 ![Booking Modal](docs/screenshots/booking-modal.png)
-
-### My Bookings & Cancellation
 ![My Bookings Page](docs/screenshots/my-bookings.png)
 
-### Admin Dashboard (Create, Edit, Add Seats, Delete)
+### Admin Dashboard & Event Creation
 ![Admin Dashboard](docs/screenshots/admin-dashboard.png)
+![Create Event Modal](docs/screenshots/admin-event-form.png)
 
 ### Mobile Responsive Layout
 ![Mobile Responsive View](docs/screenshots/mobile-view.png)
 
 ---
 
-## Design Decisions & Ambiguity Resolutions
-
-See [docs/design-decisions.md](docs/design-decisions.md) for documented architectural choices and ambiguity resolutions prior to feature implementation.
-
----
-
 ## My AI Usage
 
 - **AI Tools Used**:
-  - **Antigravity** (AI coding assistant for architecture planning, TDD implementation, test verification, and repository/CI workflows).
-  - **ChatGPT** (external AI guidance used by the candidate for high-level phase structuring, review checklists, and prompt formulation).
+  - **Antigravity** (primary AI coding assistant inside the workspace for requirement analysis, TDD implementation, debugging, browser E2E verification, and CI checks).
+  - **ChatGPT** (external AI guidance used by the candidate for high-level phase planning, review checklists, and prompt structuring).
 - **How They Were Used**:
-  - Analyzed the assessment requirements, API contracts, edge cases, and ambiguities before writing code.
-  - Used ChatGPT externally to structure phase-by-phase review gates and quality checklists, and used Antigravity to inspect the codebase, write failing tests first, implement modular Express/Prisma layers, and verify CI runs.
-  - Followed strict Red-Green-Refactor TDD across Phase 2 (Authentication & RBAC), Phase 3 (Events CRUD & Search, minor-unit money conversion, case-insensitive filtering, booking-safe deletion checks), Phase 4 (Atomic transactional booking/cancellation, concurrency race-condition protection, seat restoration, and ownership enforcement), and Phase 5 (React + Tailwind frontend components, protected routes, live price calculation, booking cancellation confirmation, and Admin Dashboard UI tested with Vitest + React Testing Library and verified end-to-end in a live browser).
-  - All generated code, tests, coverage reports, and edge-case validations were verified locally and in GitHub Actions before committing.
-- **Reflection**: Combining external structured planning with test-first Red-Green-Refactor execution kept AI usage transparent, disciplined, and easy to explain—every business rule is backed by an explicit failing-then-passing test against a real persistent SQLite database. *(This section will continue to be updated as remaining phases are implemented.)*
-- **Raw Session History**: Raw Antigravity session logs are stored unedited (with only personal email and local machine user paths redacted) in `prompts/`. External ChatGPT prompt logs will also be added to `prompts/` if exported prior to final submission.
+  - Used ChatGPT externally to organize development phases, quality gates, and assessment review checklists.
+  - Used Antigravity throughout Phases 0–6 to inspect requirements, scaffold the monorepo, write failing Red tests first across backend and frontend, implement clean SOLID services/repositories/components, diagnose and fix a CI SQLite `Socket timeout` under concurrent transactions, audit malformed-JSON error handling, and verify live workflows in Chromium.
+  - Every generated file, SQLite migration, test case, coverage report, security control, and Git commit was executed locally and manually verified in the terminal, browser, and GitHub Actions CI.
+- **Reflection**: Combining structured planning with disciplined Red-Green-Refactor TDD ensured AI assistance never bypassed testing or architectural clarity—each business rule (concurrent seat safety, minor-unit pricing, RBAC, double-cancel prevention, and session expiry) was proven by a failing test before implementation.
+- **Raw Session History**: Unedited Antigravity session transcripts (with only personal email, local machine user paths, and temporary local dev passwords redacted) are preserved in [prompts/](prompts/).
