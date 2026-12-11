@@ -54,7 +54,7 @@ export function EventFormModal({
 
     const parsedPrice = Number(ticketPrice);
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
-      setError('Ticket price must be a non-negative number.');
+      setError('Ticket price must be a non-negative INR amount.');
       return;
     }
 
@@ -203,7 +203,7 @@ export function EventFormModal({
                 htmlFor="event-price"
                 className="block text-sm font-medium text-slate-700"
               >
-                Ticket Price ($)
+                Ticket Price (₹)
               </label>
               <input
                 id="event-price"

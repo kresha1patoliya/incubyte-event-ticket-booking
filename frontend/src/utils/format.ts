@@ -1,5 +1,10 @@
+const inrFormatter = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+});
+
 export function formatCurrency(amount: number): string {
-  return `$${amount.toFixed(2)}`;
+  return inrFormatter.format(amount);
 }
 
 export function formatDateTime(iso: string): string {

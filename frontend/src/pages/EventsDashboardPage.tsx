@@ -87,7 +87,7 @@ export function EventsDashboardPage() {
       filters.maxPrice &&
       Number(filters.minPrice) > Number(filters.maxPrice)
     ) {
-      setError('Minimum price cannot be greater than maximum price.');
+      setError('Minimum price (₹) cannot be greater than maximum price (₹).');
       return;
     }
     if (
@@ -205,7 +205,7 @@ export function EventsDashboardPage() {
                 htmlFor="filter-min-price"
                 className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
               >
-                Min Price
+                Min Price (₹)
               </label>
               <input
                 id="filter-min-price"
@@ -225,7 +225,7 @@ export function EventsDashboardPage() {
                 htmlFor="filter-max-price"
                 className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
               >
-                Max Price
+                Max Price (₹)
               </label>
               <input
                 id="filter-max-price"
