@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { BookingController } from '../controllers/bookingController.js';
 import type { EventController } from '../controllers/eventController.js';
 import { authenticate, requireRole } from '../middlewares/authMiddleware.js';
 import type { ITokenService } from '../services/tokenService.js';
@@ -8,6 +9,7 @@ import type { ITokenService } from '../services/tokenService.js';
  */
 export function createEventRouter(
   eventController: EventController,
+  bookingController: BookingController,
   tokenService: ITokenService,
 ): Router {
   const router = Router();
@@ -18,6 +20,7 @@ export function createEventRouter(
   router.post('/', requireRole('ADMIN'), eventController.create);
   router.put('/:id', requireRole('ADMIN'), eventController.update);
   router.delete('/:id', requireRole('ADMIN'), eventController.remove);
+  router.post('/:id/book', bookingController.book);
 
   return router;
 }
