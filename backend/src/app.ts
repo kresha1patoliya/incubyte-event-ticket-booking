@@ -2,22 +2,39 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { PrismaClient } from '@prisma/client';
+import { AuthController } from './controllers/authController.js';
 import { errorHandler } from './middlewares/errorHandler.js';
+import { PrismaUserRepository } from './repositories/prismaUserRepository.js';
+import { createAuthRouter } from './routes/authRoutes.js';
+import { AuthService } from './services/authService.js';
+import { JwtTokenService } from './services/tokenService.js';
 
 export interface AppDependencies {
   prisma: PrismaClient;
   corsOrigin: string;
+  jwtSecret: string;
+  jwtExpiresIn?: string;
 }
 
 /**
  * Builds and configures the Express application instance without binding a port.
  */
-export function createApp({ prisma, corsOrigin }: AppDependencies): Express {
+export function createApp({
+  prisma,
+  corsOrigin,
+  jwtSecret,
+  jwtExpiresIn = '24h',
+}: AppDependencies): Express {
   const app = express();
 
   app.use(helmet());
   app.use(cors({ origin: corsOrigin }));
   app.use(express.json());
+
+  const userRepository = new PrismaUserRepository(prisma);
+  const tokenService = new JwtTokenService(jwtSecret, jwtExpiresIn);
+  const authService = new AuthService(userRepository, tokenService);
+  const authController = new AuthController(authService);
 
   app.get('/api/health', async (_req, res, next) => {
     try {
@@ -27,6 +44,8 @@ export function createApp({ prisma, corsOrigin }: AppDependencies): Express {
       next(error);
     }
   });
+
+  app.use('/api/auth', createAuthRouter(authController));
 
   app.use((_req, res) => {
     res.status(404).json({

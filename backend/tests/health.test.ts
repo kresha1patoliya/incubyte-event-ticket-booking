@@ -21,7 +21,11 @@ describe('Infrastructure & Health Check', () => {
   });
 
   it('returns 200 ok with database connected on GET /api/health', async () => {
-    const app = createApp({ prisma, corsOrigin: 'http://localhost:5173' });
+    const app = createApp({
+      prisma,
+      corsOrigin: 'http://localhost:5173',
+      jwtSecret: 'health-check-test-secret-key-1234',
+    });
 
     const response = await request(app).get('/api/health');
 

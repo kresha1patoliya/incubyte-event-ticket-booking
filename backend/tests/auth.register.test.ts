@@ -28,7 +28,7 @@ describe('POST /api/auth/register', () => {
       corsOrigin: 'http://localhost:5173',
       jwtSecret: TEST_JWT_SECRET,
       jwtExpiresIn: '1h',
-    } as Parameters<typeof createApp>[0] & { jwtSecret: string; jwtExpiresIn: string });
+    });
   }
 
   it('registers a new user, hashes password with bcrypt, and omits sensitive fields', async () => {
