@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AddSeatsModal } from '../components/AddSeatsModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { EventDetailsModal } from '../components/EventDetailsModal';
 import { EventFormModal } from '../components/EventFormModal';
 import { useAuth } from '../context/useAuth';
 import {
@@ -22,6 +23,7 @@ export function AdminDashboardPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [seatsEvent, setSeatsEvent] = useState<EventItem | null>(null);
+  const [detailsEvent, setDetailsEvent] = useState<EventItem | null>(null);
   const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
@@ -197,6 +199,13 @@ export function AdminDashboardPage() {
                       <div className="inline-flex gap-2">
                         <button
                           type="button"
+                          onClick={() => setDetailsEvent(event)}
+                          className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        >
+                          Details
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => {
                             setEditingEvent(event);
                             setFormOpen(true);
@@ -257,6 +266,13 @@ export function AdminDashboardPage() {
           busy={deletingBusy}
           onConfirm={() => void handleConfirmDelete()}
           onCancel={() => setDeletingEvent(null)}
+        />
+      )}
+
+      {detailsEvent && (
+        <EventDetailsModal
+          event={detailsEvent}
+          onClose={() => setDetailsEvent(null)}
         />
       )}
     </section>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { BookingModal } from '../components/BookingModal';
+import { EventDetailsModal } from '../components/EventDetailsModal';
 import { useAuth } from '../context/useAuth';
 import {
   bookEventTickets,
@@ -28,6 +29,7 @@ export function EventsDashboardPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [filters, setFilters] = useState<EventSearchParams>(EMPTY_FILTERS);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+  const [detailsEvent, setDetailsEvent] = useState<EventItem | null>(null);
   const [activeSearch, setActiveSearch] = useState<EventSearchParams | null>(null);
 
   const loadEvents = useCallback(
@@ -379,14 +381,23 @@ export function EventsDashboardPage() {
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => setSelectedEvent(event)}
-                      className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
-                    >
-                      {soldOut ? 'Sold Out' : started ? 'Started' : 'Book'}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDetailsEvent(event)}
+                        className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        Details
+                      </button>
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setSelectedEvent(event)}
+                        className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                      >
+                        {soldOut ? 'Sold Out' : started ? 'Started' : 'Book'}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -400,6 +411,13 @@ export function EventsDashboardPage() {
           event={selectedEvent}
           onClose={() => setSelectedEvent(null)}
           onConfirm={handleConfirmBooking}
+        />
+      )}
+
+      {detailsEvent && (
+        <EventDetailsModal
+          event={detailsEvent}
+          onClose={() => setDetailsEvent(null)}
         />
       )}
     </section>

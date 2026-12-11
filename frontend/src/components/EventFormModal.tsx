@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { EventItem, EventPayload } from '../types/api';
+import { Modal } from './Modal';
 
 interface EventFormModalProps {
   initialEvent: EventItem | null;
@@ -82,17 +83,8 @@ export function EventFormModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-      role="presentation"
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="event-form-title"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
-      >
-        <div className="flex items-center justify-between">
+    <Modal titleId="event-form-title" maxWidthClass="max-w-lg">
+      <div className="flex items-center justify-between">
           <h2 id="event-form-title" className="text-xl font-bold text-slate-900">
             {initialEvent ? 'Edit Event' : 'Create Event'}
           </h2>
@@ -261,8 +253,7 @@ export function EventFormModal({
               {submitting ? 'Saving...' : 'Save Event'}
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

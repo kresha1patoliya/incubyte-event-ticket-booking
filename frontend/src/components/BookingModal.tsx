@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { EventItem } from '../types/api';
 import { formatCurrency, formatDateTime } from '../utils/format';
+import { Modal } from './Modal';
 
 interface BookingModalProps {
   event: EventItem;
@@ -47,17 +48,8 @@ export function BookingModal({ event, onClose, onConfirm }: BookingModalProps) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-      role="presentation"
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="booking-modal-title"
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
-      >
-        <div className="flex items-start justify-between gap-4">
+    <Modal titleId="booking-modal-title">
+      <div className="flex items-start justify-between gap-4">
           <div>
             <span className="inline-block rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-600">
               {event.eventCode}
@@ -154,8 +146,7 @@ export function BookingModal({ event, onClose, onConfirm }: BookingModalProps) {
               {submitting ? 'Booking...' : 'Confirm Booking'}
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

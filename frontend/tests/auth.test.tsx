@@ -168,4 +168,52 @@ describe('Authentication, Registration & Protected Routes', () => {
     renderWithRouter(['/admin']);
     expect(await screen.findByRole('heading', { name: /admin dashboard/i })).toBeInTheDocument();
   });
+
+  it('logs out a user, toggles mobile navigation, and handles 401 session expiration', async () => {
+    const user = userEvent.setup();
+    const token = createJwtWithExp(3600, 'USER');
+    localStorage.setItem('etb_auth_token', token);
+    localStorage.setItem(
+      'etb_auth_user',
+      JSON.stringify({ id: 'u1', name: 'Alice', email: 'alice@example.com', role: 'USER' }),
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ events: [] }),
+      }),
+    );
+
+    const { unmount } = renderWithRouter(['/']);
+    await screen.findByRole('heading', { name: /upcoming events/i });
+
+    await user.click(screen.getByRole('button', { name: /toggle navigation menu/i }));
+    const logoutButtons = screen.getAllByRole('button', { name: /logout/i });
+    await user.click(logoutButtons[0]);
+
+    expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+    expect(localStorage.getItem('etb_auth_token')).toBeNull();
+    unmount();
+
+    localStorage.setItem('etb_auth_token', token);
+    localStorage.setItem(
+      'etb_auth_user',
+      JSON.stringify({ id: 'u1', name: 'Alice', email: 'alice@example.com', role: 'USER' }),
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: { code: 'UNAUTHORIZED', message: 'Expired' } }),
+      }),
+    );
+
+    renderWithRouter(['/']);
+    expect(
+      await screen.findByText(/your session has expired\. please sign in again\./i),
+    ).toBeInTheDocument();
+  });
 });

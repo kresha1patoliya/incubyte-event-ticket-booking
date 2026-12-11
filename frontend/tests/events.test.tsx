@@ -114,6 +114,40 @@ describe('Events Dashboard, Search & Ticket Booking', () => {
     expect(within(pastCard).getByRole('button', { name: /started/i })).toBeDisabled();
   });
 
+  it('opens the Event Details modal when clicking Details', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          events: [
+            {
+              id: 'evt-det',
+              eventCode: 'EVT-DET',
+              name: 'Symphony Gala',
+              venue: 'Concert Hall',
+              category: 'concert',
+              dateTime: futureIso(5),
+              ticketPrice: 60,
+              seatsAvailable: 0,
+            },
+          ],
+        }),
+      }),
+    );
+
+    renderDashboard();
+    await screen.findByText('Symphony Gala');
+
+    await user.click(screen.getByRole('button', { name: /^details$/i }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('Concert Hall')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: /^close$/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('shows empty state and error banner when event loading fails', async () => {
     vi.stubGlobal(
       'fetch',
