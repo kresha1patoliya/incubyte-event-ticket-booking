@@ -1,0 +1,47 @@
+import type { NextFunction, Request, Response } from 'express';
+import { ZodError } from 'zod';
+import { AppError } from '../domain/errors.js';
+
+/**
+ * Centralized Express error handler mapping domain and validation errors to clean JSON responses.
+ */
+export function errorHandler(
+  err: unknown,
+  _req: Request,
+  res: Response,
+  _next: NextFunction,
+): void {
+  if (err instanceof AppError) {
+    res.status(err.statusCode).json({
+      error: {
+        code: err.code,
+        message: err.message,
+      },
+    });
+    return;
+  }
+
+  if (err instanceof ZodError) {
+    const details = err.issues.map((issue) => ({
+      path: issue.path.join('.'),
+      message: issue.message,
+    }));
+
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: details[0]?.message ?? 'Invalid request payload',
+        details,
+      },
+    });
+    return;
+  }
+
+  console.error('Unhandled error:', err);
+  res.status(500).json({
+    error: {
+      code: 'INTERNAL_SERVER_ERROR',
+      message: 'An unexpected error occurred',
+    },
+  });
+}
