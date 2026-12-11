@@ -7,6 +7,7 @@ import { errorHandler } from './middlewares/errorHandler.js';
 import { PrismaUserRepository } from './repositories/prismaUserRepository.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { AuthService } from './services/authService.js';
+import { BcryptPasswordHasher } from './services/passwordHasher.js';
 import { JwtTokenService } from './services/tokenService.js';
 
 export interface AppDependencies {
@@ -32,8 +33,9 @@ export function createApp({
   app.use(express.json());
 
   const userRepository = new PrismaUserRepository(prisma);
+  const passwordHasher = new BcryptPasswordHasher();
   const tokenService = new JwtTokenService(jwtSecret, jwtExpiresIn);
-  const authService = new AuthService(userRepository, tokenService);
+  const authService = new AuthService(userRepository, passwordHasher, tokenService);
   const authController = new AuthController(authService);
 
   app.get('/api/health', async (_req, res, next) => {

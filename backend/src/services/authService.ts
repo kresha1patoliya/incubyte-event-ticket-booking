@@ -1,7 +1,7 @@
-import bcrypt from 'bcryptjs';
 import { ConflictError, UnauthorizedError } from '../domain/errors.js';
 import type { UserRecord, UserRole } from '../domain/types.js';
 import type { IUserRepository } from '../repositories/interfaces.js';
+import type { IPasswordHasher } from './passwordHasher.js';
 import type { ITokenService } from './tokenService.js';
 
 export interface PublicUser {
@@ -44,6 +44,7 @@ function toPublicUser(user: UserRecord): PublicUser {
 export class AuthService {
   constructor(
     private readonly userRepository: IUserRepository,
+    private readonly passwordHasher: IPasswordHasher,
     private readonly tokenService: ITokenService,
   ) {}
 
@@ -56,7 +57,7 @@ export class AuthService {
       throw new ConflictError('An account with this email already exists');
     }
 
-    const passwordHash = await bcrypt.hash(input.password, 10);
+    const passwordHash = await this.passwordHasher.hash(input.password);
 
     // Public registration always assigns standard USER privileges regardless of payload.
     const createdUser = await this.userRepository.create({
@@ -86,7 +87,10 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    const passwordMatches = await bcrypt.compare(input.password, user.passwordHash);
+    const passwordMatches = await this.passwordHasher.compare(
+      input.password,
+      user.passwordHash,
+    );
     if (!passwordMatches) {
       throw new UnauthorizedError('Invalid email or password');
     }
