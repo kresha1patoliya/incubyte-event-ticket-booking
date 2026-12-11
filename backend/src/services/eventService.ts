@@ -1,7 +1,7 @@
 import { ConflictError, NotFoundError, ValidationError } from '../domain/errors.js';
 import { centsToPrice, priceToCents } from '../domain/money.js';
 import type { EventRecord } from '../domain/types.js';
-import type { IEventRepository } from '../repositories/interfaces.js';
+import type { CreateEventInput, IEventRepository } from '../repositories/interfaces.js';
 
 export interface PublicEvent {
   id: string;
@@ -57,36 +57,37 @@ export function toPublicEvent(event: EventRecord): PublicEvent {
 export class EventService {
   constructor(private readonly eventRepository: IEventRepository) {}
 
-  async createEvent(
+  private prepareEventInput(
     input: EventMutationInput,
-    now: Date = new Date(),
-  ): Promise<PublicEvent> {
-    const normalizedCode = input.eventCode.trim().toUpperCase();
-    const normalizedCategory = input.category.trim().toLowerCase();
-    const normalizedName = input.name.trim();
-    const normalizedVenue = input.venue.trim();
-
+    now: Date,
+  ): CreateEventInput {
     if (input.dateTime.getTime() <= now.getTime()) {
       throw new ValidationError('Event date and time must be in the future');
     }
 
-    const ticketPriceCents = priceToCents(input.ticketPrice);
+    return {
+      eventCode: input.eventCode.trim().toUpperCase(),
+      name: input.name.trim(),
+      venue: input.venue.trim(),
+      category: input.category.trim().toLowerCase(),
+      dateTime: input.dateTime,
+      ticketPriceCents: priceToCents(input.ticketPrice),
+      seatsAvailable: input.seatsAvailable,
+    };
+  }
 
-    const existing = await this.eventRepository.findByEventCode(normalizedCode);
+  async createEvent(
+    input: EventMutationInput,
+    now: Date = new Date(),
+  ): Promise<PublicEvent> {
+    const prepared = this.prepareEventInput(input, now);
+
+    const existing = await this.eventRepository.findByEventCode(prepared.eventCode);
     if (existing) {
       throw new ConflictError('An event with this event code already exists');
     }
 
-    const created = await this.eventRepository.create({
-      eventCode: normalizedCode,
-      name: normalizedName,
-      venue: normalizedVenue,
-      category: normalizedCategory,
-      dateTime: input.dateTime,
-      ticketPriceCents,
-      seatsAvailable: input.seatsAvailable,
-    });
-
+    const created = await this.eventRepository.create(prepared);
     return toPublicEvent(created);
   }
 
@@ -144,32 +145,14 @@ export class EventService {
       throw new NotFoundError('Event not found');
     }
 
-    const normalizedCode = input.eventCode.trim().toUpperCase();
-    const normalizedCategory = input.category.trim().toLowerCase();
-    const normalizedName = input.name.trim();
-    const normalizedVenue = input.venue.trim();
+    const prepared = this.prepareEventInput(input, now);
 
-    if (input.dateTime.getTime() <= now.getTime()) {
-      throw new ValidationError('Event date and time must be in the future');
-    }
-
-    const ticketPriceCents = priceToCents(input.ticketPrice);
-
-    const codeOwner = await this.eventRepository.findByEventCode(normalizedCode);
+    const codeOwner = await this.eventRepository.findByEventCode(prepared.eventCode);
     if (codeOwner && codeOwner.id !== id) {
       throw new ConflictError('An event with this event code already exists');
     }
 
-    const updated = await this.eventRepository.update(id, {
-      eventCode: normalizedCode,
-      name: normalizedName,
-      venue: normalizedVenue,
-      category: normalizedCategory,
-      dateTime: input.dateTime,
-      ticketPriceCents,
-      seatsAvailable: input.seatsAvailable,
-    });
-
+    const updated = await this.eventRepository.update(id, prepared);
     return toPublicEvent(updated);
   }
 
