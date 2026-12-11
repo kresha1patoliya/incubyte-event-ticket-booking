@@ -58,4 +58,17 @@ export class BookingService {
     const bookings = await this.bookingRepository.findByUserId(userId);
     return bookings.map(toPublicBooking);
   }
+
+  async cancelBooking(
+    userId: string,
+    bookingId: string,
+    now: Date = new Date(),
+  ): Promise<PublicBooking> {
+    const cancelled = await this.bookingRepository.cancelBookingAtomic({
+      bookingId,
+      userId,
+      now,
+    });
+    return toPublicBooking(cancelled);
+  }
 }

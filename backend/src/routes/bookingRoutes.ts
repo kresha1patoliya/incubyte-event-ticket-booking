@@ -14,6 +14,7 @@ export function createBookingRouter(
 
   router.use(authenticate(tokenService));
   router.get('/me', bookingController.getMyBookings);
+  router.post('/:id/cancel', bookingController.cancelBooking);
 
   return router;
 }

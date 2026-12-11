@@ -4,7 +4,12 @@ import type {
   Event as PrismaEvent,
   PrismaClient,
 } from '@prisma/client';
-import { NotFoundError, ValidationError } from '../domain/errors.js';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../domain/errors.js';
 import type { BookingStatus } from '../domain/types.js';
 import { runWithSqliteRetry } from '../infrastructure/sqliteTransaction.js';
 import type { BookingWithEvent, IBookingRepository } from './interfaces.js';
@@ -43,8 +48,12 @@ export class PrismaBookingRepository implements IBookingRepository {
     return records.map(toBookingWithEvent);
   }
 
-  async findById(_id: string): Promise<BookingWithEvent | null> {
-    throw new Error('Not implemented yet');
+  async findById(id: string): Promise<BookingWithEvent | null> {
+    const record = await this.prisma.booking.findUnique({
+      where: { id },
+      include: { event: true },
+    });
+    return record ? toBookingWithEvent(record) : null;
   }
 
   async createBookingAtomic(params: {
@@ -107,11 +116,63 @@ export class PrismaBookingRepository implements IBookingRepository {
     );
   }
 
-  async cancelBookingAtomic(_params: {
+  async cancelBookingAtomic(params: {
     bookingId: string;
     userId: string;
     now: Date;
   }): Promise<BookingWithEvent> {
-    throw new Error('Not implemented yet');
+    return runWithSqliteRetry(() =>
+      this.prisma.$transaction(async (tx) => {
+        // Atomic conditional status transition ensures concurrent cancels cannot restore seats twice.
+        const updated = await tx.booking.updateMany({
+          where: {
+            id: params.bookingId,
+            userId: params.userId,
+            status: 'CONFIRMED',
+          },
+          data: {
+            status: 'CANCELLED',
+          },
+        });
+
+        if (updated.count === 0) {
+          const existing = await tx.booking.findUnique({
+            where: { id: params.bookingId },
+          });
+
+          if (!existing) {
+            throw new NotFoundError('Booking not found');
+          }
+          if (existing.userId !== params.userId) {
+            throw new ForbiddenError('You can only cancel your own bookings');
+          }
+          throw new ConflictError('Booking has already been cancelled');
+        }
+
+        const cancelledBooking = await tx.booking.findUnique({
+          where: { id: params.bookingId },
+          include: { event: true },
+        });
+        if (!cancelledBooking) {
+          throw new NotFoundError('Booking not found');
+        }
+
+        if (cancelledBooking.event.dateTime.getTime() <= params.now.getTime()) {
+          throw new ValidationError('Cannot cancel a booking after the event has started');
+        }
+
+        const updatedEvent = await tx.event.update({
+          where: { id: cancelledBooking.eventId },
+          data: {
+            seatsAvailable: { increment: cancelledBooking.tickets },
+          },
+        });
+
+        return toBookingWithEvent({
+          ...cancelledBooking,
+          event: updatedEvent,
+        });
+      }),
+    );
   }
 }
