@@ -8,9 +8,9 @@ Generated from verified local runs of Vitest + Supertest (backend) and Vitest + 
 
 | Suite | Runner | Test Files | Tests Passed | Statements | Branches | Functions | Lines |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Backend** (`backend/`) | Vitest 5.1.2 + Supertest | 13 | **57 / 57** | 88.58% | 76.52% | 95.74% | 88.77% |
-| **Frontend** (`frontend/`) | Vitest 5.1.2 + RTL | 5 | **18 / 18** | 84.03% | 76.39% | 84.24% | 86.44% |
-| **Total** | — | **18** | **75 / 75** | — | — | — | — |
+| **Backend** (`backend/`) | Vitest 5.1.2 + Supertest | 14 | **59 / 59** | 88.83% | 76.95% | 95.74% | 89.02% |
+| **Frontend** (`frontend/`) | Vitest 5.1.2 + RTL | 6 | **19 / 19** | 84.06% | 76.39% | 84.24% | 86.46% |
+| **Total** | — | **20** | **78 / 78** | — | — | — | — |
 
 - **ESLint**: Passed (`0` errors) across both `backend` and `frontend`.
 - **TypeScript (`tsc`)**: Passed (`0` errors) across both `backend` and `frontend`.
@@ -18,10 +18,11 @@ Generated from verified local runs of Vitest + Supertest (backend) and Vitest + 
 
 ---
 
-## Backend Test Breakdown (13 Files, 57 Tests)
+## Backend Test Breakdown (14 Files, 59 Tests)
 
 | Test File | Tests | Scope Verified |
 |---|---:|---|
+| `tests/money.test.ts` | 2 | INR paise minor-unit conversion (`100` paise per INR) and rounding edge cases |
 | `tests/health.test.ts` | 2 | Express `/api/health` + SQLite connectivity, env-based admin seed |
 | `tests/env.test.ts` | 2 | Required `JWT_SECRET` (min 16 chars), `JWT_EXPIRES_IN`, `DATABASE_URL` |
 | `tests/security.errorHandler.test.ts` | 2 | Malformed JSON body (`400 VALIDATION_ERROR`), generic `500` without stack/secret leaks |
@@ -39,7 +40,7 @@ Generated from verified local runs of Vitest + Supertest (backend) and Vitest + 
 ### Backend Key Module Coverage (`@vitest/coverage-v8`)
 
 - `src/config/env.ts`: `100%` statements / `100%` lines
-- `src/domain/errors.ts`: `100%` statements / `100%` lines
+- `src/domain/errors.ts` & `src/domain/money.ts`: `100%` statements / `100%` lines
 - `src/routes/*.ts`: `100%` statements / `100%` lines
 - `src/middlewares/errorHandler.ts`: `100%` statements / `100%` lines
 - `src/services/`: `95.34%` statements / `95.34%` lines (`authService.ts` `100%`, `passwordHasher.ts` `100%`, `eventService.ts` `97.36%`, `bookingService.ts` `90%`)
@@ -47,10 +48,11 @@ Generated from verified local runs of Vitest + Supertest (backend) and Vitest + 
 
 ---
 
-## Frontend Test Breakdown (5 Files, 18 Tests)
+## Frontend Test Breakdown (6 Files, 19 Tests)
 
 | Test File | Tests | Scope Verified |
 |---|---:|---|
+| `tests/format.test.ts` | 1 | `en-IN` INR (`₹`) currency formatting via `Intl.NumberFormat` without USD conversion |
 | `tests/App.test.tsx` | 1 | App shell rendering & unauthenticated redirect to `/login` |
 | `tests/auth.test.tsx` | 6 | Login/register validation & API errors, session persistence, expired JWT redirect, `USER` vs `ADMIN` RBAC, Logout, mobile menu, `401` expiry handling |
 | `tests/events.test.tsx` | 5 | Loading/error states, disabled `Sold Out` / `Started` buttons, `Details` modal, multi-filter search & reset, booking modal live total & seat refresh |
@@ -72,7 +74,8 @@ Generated from verified local runs of Vitest + Supertest (backend) and Vitest + 
 
 Verified end-to-end against real running Express + Prisma/SQLite + React/Vite servers (`http://localhost:5173` & `http://localhost:4000`) with **0 console errors** and **0 failed network requests**:
 - Registration, invalid input validation, login, logout, and `/admin` RBAC enforcement (`Admin Access Required`).
-- Admin Create, Edit, Add Seats, Details, and Delete workflows.
-- Multi-filter event search & reset, booking with live backend-consistent totals, and `My Bookings` cancellation with seat restoration.
+- Admin Create, Edit, Add Seats, Details, and Delete workflows with `₹` ticket prices (`Ticket Price (₹)`).
+- Multi-filter event search & reset (`Min Price (₹)` / `Max Price (₹)`), booking with live INR totals (`₹`), and `My Bookings` cancellation with seat restoration.
+- Verified zero `$` currency symbols across all rendered UI views and accurate Indian Rupee formatting.
 - Full server stop/restart persistence check confirming SQLite state and user sessions survive application restarts.
 - Mobile (`390x844`) responsive layout and navigation menu toggle.

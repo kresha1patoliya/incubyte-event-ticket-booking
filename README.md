@@ -8,14 +8,14 @@ A full-stack **Event Ticket Booking System** built for the **Incubyte Software C
 
 ### Standard User Capabilities
 - **Authentication**: Register a standard `USER` account (`bcryptjs` password hashing) and sign in with JWT session persistence (`localStorage` + automatic expiration handling).
-- **Upcoming Events Dashboard**: Browse all upcoming events sorted chronologically, view event codes, categories, venues, ticket prices, and remaining seats.
+- **Upcoming Events Dashboard**: Browse all upcoming events sorted chronologically, view event codes, categories, venues, ticket prices in Indian Rupees (`₹`), and remaining seats.
 - **Multi-Filter Search**: Filter upcoming events by name, venue, category, date range, and price range (with range validation and instant reset).
 - **Event Details & Booking**: Inspect full event details, preview live total price calculation, and reserve tickets (`Book` button is disabled when an event is sold out or has already started).
 - **My Bookings & Cancellation**: View personal booking history (`confirmed` / `cancelled`) and cancel eligible upcoming bookings with confirmation, automatically restoring seats.
 
 ### Administrator Capabilities
 - **Role-Protected Admin Dashboard**: Accessible only to `ADMIN` users provisioned via secure environment-based seeding.
-- **Event Management**: Create events (with normalized unique `eventCode`, future `dateTime`, 2-decimal pricing), edit event details, view event details, add additional seats (`add-seats`), and delete unbooked events (deletion is safely blocked with `409 Conflict` when bookings exist).
+- **Event Management**: Create events (with normalized unique `eventCode`, future `dateTime`, 2-decimal INR pricing stored in integer minor units / paise), edit event details, view event details, add additional seats (`add-seats`), and delete unbooked events (deletion is safely blocked with `409 Conflict` when bookings exist).
 
 ---
 
@@ -185,7 +185,7 @@ All `/api/events*` and `/api/bookings*` endpoints require `Authorization: Bearer
 ```bash
 npm run lint        # ESLint across backend & frontend
 npm run typecheck   # TypeScript type checks across backend & frontend
-npm test            # Run all 75 backend + frontend tests
+npm test            # Run all 78 backend + frontend tests
 npm run build       # Production TypeScript & Vite builds
 ```
 
@@ -196,8 +196,8 @@ npm run test:coverage --prefix frontend
 ```
 
 ### Verified Test & Coverage Results
-- **Backend**: **13 test files, 57/57 tests passed** — `88.58%` statements, `76.52%` branches, `95.74%` functions, `88.77%` lines.
-- **Frontend**: **5 test files, 18/18 tests passed** — `84.03%` statements, `76.39%` branches, `84.24%` functions, `86.44%` lines.
+- **Backend**: **14 test files, 59/59 tests passed** — `88.83%` statements, `76.95%` branches, `95.74%` functions, `89.02%` lines.
+- **Frontend**: **6 test files, 19/19 tests passed** — `84.06%` statements, `76.39%` branches, `84.24%` functions, `86.46%` lines.
 - Full suite details: [docs/test-report.md](docs/test-report.md).
 
 ### GitHub Actions CI
@@ -207,7 +207,7 @@ Every push and pull request to `main` runs [.github/workflows/ci.yml](.github/wo
 
 ## Design Decisions & Known Limitations
 
-- **Design Decisions**: Documented in [docs/design-decisions.md](docs/design-decisions.md) (including env-based admin seeding, protected `/api/events*`, blocking event deletion when bookings exist, future-date constraints, inclusive search bounds, uppercase `eventCode` normalization, integer minor-unit pricing, and atomic SQLite transactions).
+- **Design Decisions**: Documented in [docs/design-decisions.md](docs/design-decisions.md) (including env-based admin seeding, protected `/api/events*`, blocking event deletion when bookings exist, future-date constraints, inclusive search bounds, uppercase `eventCode` normalization, INR `₹` / integer paise minor-unit pricing, and atomic SQLite transactions).
 - **Known Limitations**:
   - **SQLite single-writer pooling**: Uses `connection_limit=1` on SQLite `file:` URLs for safe concurrent transactions. For high-throughput multi-instance cloud deployments, switching `prisma/schema.prisma` to `postgresql` is recommended.
   - **Dependency Audit Note**: `frontend` has `0` npm vulnerabilities. `backend` `npm audit` reports 4 advisories in transitive CLI dependencies (`deepmerge-ts` / `effect` via `@prisma/config` in Prisma 6.19.3) whose auto-fix requires a breaking major upgrade to Prisma 7; these are build/CLI tooling dependencies rather than Express HTTP runtime handlers.
@@ -244,7 +244,7 @@ Every push and pull request to `main` runs [.github/workflows/ci.yml](.github/wo
   - **ChatGPT** (external AI guidance used by the candidate for high-level phase planning, review checklists, and prompt structuring).
 - **How They Were Used**:
   - Used ChatGPT externally to organize development phases, quality gates, and assessment review checklists.
-  - Used Antigravity throughout Phases 0–6 to inspect requirements, scaffold the monorepo, write failing Red tests first across backend and frontend, implement clean SOLID services/repositories/components, diagnose and fix a CI SQLite `Socket timeout` under concurrent transactions, audit malformed-JSON error handling, and verify live workflows in Chromium.
+  - Used Antigravity throughout Phases 0–6 and the subsequent Indian Rupee (`INR` / `₹`) localization update to inspect requirements, scaffold the monorepo, write failing Red tests first across backend and frontend, implement clean SOLID services/repositories/components, diagnose and fix a CI SQLite `Socket timeout` under concurrent transactions, audit malformed-JSON error handling, switch currency formatting to `en-IN` INR without exchange-rate conversion, and verify live workflows and updated screenshots in Chromium.
   - Every generated file, SQLite migration, test case, coverage report, security control, and Git commit was executed locally and manually verified in the terminal, browser, and GitHub Actions CI.
 - **Reflection**: Combining structured planning with disciplined Red-Green-Refactor TDD ensured AI assistance never bypassed testing or architectural clarity—each business rule (concurrent seat safety, minor-unit pricing, RBAC, double-cancel prevention, and session expiry) was proven by a failing test before implementation.
 - **Raw Session History**: Unedited Antigravity session transcripts (with only personal email, local machine user paths, and temporary local dev passwords redacted) are preserved in [prompts/](prompts/).

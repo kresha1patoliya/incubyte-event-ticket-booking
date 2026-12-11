@@ -39,10 +39,10 @@ This document records design decisions made for ambiguities in the original asse
    - **Proposed Resolution**: Trim leading/trailing whitespace and normalize `eventCode` to uppercase (e.g., `evt-101` → `EVT-101`) before uniqueness validation and persistence. On `PUT /api/events/:id`, allow an event to keep its own `eventCode` while rejecting codes belonging to another event (`409 Conflict`).
    - **Justification**: Eliminates near-duplicate codes like `EVT-01` vs `evt-01` caused by user input differences.
 
-7. **Monetary Precision for `ticketPrice` and `totalPrice`**
-   - **Ambiguity**: The spec requires storing `totalPrice = ticketPrice at the time of booking * tickets` without specifying integer cents vs floating-point currency.
-   - **Proposed Resolution**: Store `ticketPriceCents` and `totalPriceCents` as integer minor units (`Int`) in SQLite/Prisma and convert cleanly to/from decimal currency numbers (rounded to 2 decimal places) at the API boundary, rejecting prices with more than 2 decimal places or `< 0`.
-   - **Justification**: Avoids IEEE-754 floating-point precision drift (e.g., `19.99 * 3 = 59.97000000000001`) while keeping the JSON API ergonomic.
+7. **Monetary Precision & INR (₹) Currency Convention**
+   - **Ambiguity**: The spec requires storing `totalPrice = ticketPrice at the time of booking * tickets` without specifying integer minor units vs floating-point currency or currency locale.
+   - **Proposed Resolution**: Store `ticketPriceCents` and `totalPriceCents` as integer minor units (`Int`) representing Indian **paise** (1 INR = 100 paise) in SQLite/Prisma — preserving the existing schema column names for database and API contract compatibility — and convert cleanly to/from decimal INR numbers (rounded to 2 decimal places) at the API boundary, rejecting prices with more than 2 decimal places or `< 0`. Frontend currency display uses `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })` (`₹`).
+   - **Justification**: Avoids IEEE-754 floating-point precision drift (e.g., `19.99 * 3 = 59.97000000000001`) while keeping the JSON API ergonomic and displaying Indian Rupees (`₹`) consistently without altering numeric prices or breaking migrations.
 
 ---
 
