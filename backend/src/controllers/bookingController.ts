@@ -16,16 +16,20 @@ const bookTicketsSchema = z.object({
 export class BookingController {
   constructor(private readonly bookingService: BookingService) {}
 
+  private requireUserId(req: Request): string {
+    if (!req.user) {
+      throw new UnauthorizedError('Authentication required');
+    }
+    return req.user.id;
+  }
+
   book = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!req.user) {
-        throw new UnauthorizedError('Authentication required');
-      }
-
+      const userId = this.requireUserId(req);
       const eventId = String(req.params.id ?? '').trim();
       const { tickets } = bookTicketsSchema.parse(req.body);
       const booking = await this.bookingService.bookTickets(
-        req.user.id,
+        userId,
         eventId,
         tickets,
       );
@@ -42,11 +46,8 @@ export class BookingController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      if (!req.user) {
-        throw new UnauthorizedError('Authentication required');
-      }
-
-      const bookings = await this.bookingService.getUserBookings(req.user.id);
+      const userId = this.requireUserId(req);
+      const bookings = await this.bookingService.getUserBookings(userId);
       res.status(200).json({ bookings });
     } catch (error) {
       next(error);
@@ -59,12 +60,9 @@ export class BookingController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      if (!req.user) {
-        throw new UnauthorizedError('Authentication required');
-      }
-
+      const userId = this.requireUserId(req);
       const bookingId = String(req.params.id ?? '').trim();
-      const booking = await this.bookingService.cancelBooking(req.user.id, bookingId);
+      const booking = await this.bookingService.cancelBooking(userId, bookingId);
       res.status(200).json({ booking });
     } catch (error) {
       next(error);
