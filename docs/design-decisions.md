@@ -43,3 +43,15 @@ This document records design decisions made for ambiguities in the original asse
    - **Ambiguity**: The spec requires storing `totalPrice = ticketPrice at the time of booking * tickets` without specifying integer cents vs floating-point currency.
    - **Proposed Resolution**: Store `ticketPriceCents` and `totalPriceCents` as integer minor units (`Int`) in SQLite/Prisma and convert cleanly to/from decimal currency numbers (rounded to 2 decimal places) at the API boundary, rejecting prices with more than 2 decimal places or `< 0`.
    - **Justification**: Avoids IEEE-754 floating-point precision drift (e.g., `19.99 * 3 = 59.97000000000001`) while keeping the JSON API ergonomic.
+
+---
+
+## Phase 4 — Booking & Seat Management Conventions
+
+8. **Concurrent Booking & Cancellation Atomicity**
+   - **Decision**: Execute seat decrements (`WHERE id = ? AND seatsAvailable >= tickets AND dateTime > now`) and booking cancellations (`WHERE id = ? AND userId = ? AND status = 'CONFIRMED'`) as atomic conditional updates inside `prisma.$transaction`, with bounded retry on transient SQLite write-lock contention (`P2034` / busy errors).
+   - **Justification**: Prevents race-condition overselling or double seat restoration under simultaneous requests in SQLite without requiring an external lock service.
+
+9. **Double Cancellation & Booking Response Codes**
+   - **Decision**: Return `201 Created` on `POST /api/events/:id/book`, `200 OK` on `POST /api/events/:id/add-seats` and `POST /api/bookings/:id/cancel`, and `409 Conflict` when attempting to cancel an already-cancelled booking. Expose lowercase status values (`"confirmed"` / `"cancelled"`) in JSON responses to match the assessment specification.
+   - **Justification**: Distinguishes state conflicts (`409`) from malformed input or past-event time violations (`400`) and permission errors (`403`).
