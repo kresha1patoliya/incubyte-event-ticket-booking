@@ -244,7 +244,7 @@ describe('Events Dashboard, Search & Ticket Booking', () => {
     await user.click(screen.getByRole('button', { name: /^book$/i }));
 
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('$25.50')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('$25.50')).toHaveLength(2);
 
     const qtyInput = within(dialog).getByLabelText(/number of tickets/i);
     await user.clear(qtyInput);
