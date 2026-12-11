@@ -35,4 +35,21 @@ export class BookingController {
       next(error);
     }
   };
+
+  getMyBookings = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+
+      const bookings = await this.bookingService.getUserBookings(req.user.id);
+      res.status(200).json({ bookings });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

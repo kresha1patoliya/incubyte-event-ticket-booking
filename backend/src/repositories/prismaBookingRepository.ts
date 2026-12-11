@@ -34,8 +34,13 @@ function toBookingWithEvent(
 export class PrismaBookingRepository implements IBookingRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async findByUserId(_userId: string): Promise<BookingWithEvent[]> {
-    throw new Error('Not implemented yet');
+  async findByUserId(userId: string): Promise<BookingWithEvent[]> {
+    const records = await this.prisma.booking.findMany({
+      where: { userId },
+      include: { event: true },
+      orderBy: { bookedAt: 'desc' },
+    });
+    return records.map(toBookingWithEvent);
   }
 
   async findById(_id: string): Promise<BookingWithEvent | null> {

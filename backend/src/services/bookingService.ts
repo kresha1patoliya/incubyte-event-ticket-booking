@@ -53,4 +53,9 @@ export class BookingService {
 
     return toPublicBooking(booking);
   }
+
+  async getUserBookings(userId: string): Promise<PublicBooking[]> {
+    const bookings = await this.bookingRepository.findByUserId(userId);
+    return bookings.map(toPublicBooking);
+  }
 }
