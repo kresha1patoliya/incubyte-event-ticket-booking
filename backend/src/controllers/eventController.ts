@@ -80,6 +80,13 @@ const eventPayloadSchema = z.object({
     .min(0, 'Seats available cannot be negative'),
 });
 
+const addSeatsSchema = z.object({
+  seats: z
+    .number({ error: 'Seats must be a whole number' })
+    .int('Seats must be a whole number')
+    .min(1, 'Seats to add must be at least 1'),
+});
+
 /**
  * Express request handlers for event management and discovery endpoints.
  */
@@ -142,6 +149,17 @@ export class EventController {
       const id = String(req.params.id ?? '').trim();
       await this.eventService.deleteEvent(id);
       res.status(200).json({ message: 'Event deleted successfully' });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  addSeats = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const id = String(req.params.id ?? '').trim();
+      const { seats } = addSeatsSchema.parse(req.body);
+      const event = await this.eventService.addSeats(id, seats);
+      res.status(200).json({ event });
     } catch (error) {
       next(error);
     }

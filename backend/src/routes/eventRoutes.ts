@@ -20,6 +20,7 @@ export function createEventRouter(
   router.post('/', requireRole('ADMIN'), eventController.create);
   router.put('/:id', requireRole('ADMIN'), eventController.update);
   router.delete('/:id', requireRole('ADMIN'), eventController.remove);
+  router.post('/:id/add-seats', requireRole('ADMIN'), eventController.addSeats);
   router.post('/:id/book', bookingController.book);
 
   return router;

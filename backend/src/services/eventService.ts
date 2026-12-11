@@ -164,4 +164,13 @@ export class EventService {
 
     await this.eventRepository.delete(id);
   }
+
+  async addSeats(id: string, seats: number): Promise<PublicEvent> {
+    if (!Number.isInteger(seats) || seats < 1) {
+      throw new ValidationError('Seats to add must be a whole number of at least 1');
+    }
+
+    const updated = await this.eventRepository.addSeats(id, seats);
+    return toPublicEvent(updated);
+  }
 }
