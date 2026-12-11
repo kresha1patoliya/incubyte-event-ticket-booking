@@ -16,6 +16,8 @@ export function createEventRouter(
   router.get('/', eventController.listUpcoming);
   router.get('/search', eventController.search);
   router.post('/', requireRole('ADMIN'), eventController.create);
+  router.put('/:id', requireRole('ADMIN'), eventController.update);
+  router.delete('/:id', requireRole('ADMIN'), eventController.remove);
 
   return router;
 }

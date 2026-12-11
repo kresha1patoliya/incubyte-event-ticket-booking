@@ -125,4 +125,25 @@ export class EventController {
       next(error);
     }
   };
+
+  update = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const id = String(req.params.id ?? '').trim();
+      const payload = eventPayloadSchema.parse(req.body);
+      const event = await this.eventService.updateEvent(id, payload);
+      res.status(200).json({ event });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  remove = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const id = String(req.params.id ?? '').trim();
+      await this.eventService.deleteEvent(id);
+      res.status(200).json({ message: 'Event deleted successfully' });
+    } catch (error) {
+      next(error);
+    }
+  };
 }
