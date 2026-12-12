@@ -208,6 +208,11 @@ describe('Events Dashboard, Search & Ticket Booking', () => {
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
+        json: async () => ({ events: initialEvents }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
         json: async () => ({ events: searchResults }),
       })
       .mockResolvedValueOnce({
