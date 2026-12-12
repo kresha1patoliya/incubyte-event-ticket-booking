@@ -103,9 +103,18 @@ describe('Events Dashboard, Search & Ticket Booking', () => {
     expect(screen.getByText(/loading upcoming events/i)).toBeInTheDocument();
 
     expect(await screen.findByText('Craft Summit')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /discover\. book\. experience\./i })).toBeInTheDocument();
+    expect(screen.getByText(/explore exciting events and create unforgettable memories\./i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /explore events/i })).toBeInTheDocument();
+    expect(screen.getByText(/showing 3 upcoming events/i)).toBeInTheDocument();
+    expect(screen.getByAltText('Craft Summit')).toHaveAttribute('src', '/images/cat-conference.jpg');
     expect(screen.getByText('EVT-OPEN')).toBeInTheDocument();
     expect(screen.getByText('₹45.00')).toBeInTheDocument();
     expect(screen.getByText('12 seats left')).toBeInTheDocument();
+
+    const openCard = screen.getByText('Craft Summit').closest('article')!;
+    expect(within(openCard).getByRole('button', { name: /view details/i })).toBeInTheDocument();
+    expect(within(openCard).getByRole('button', { name: /book now/i })).toBeEnabled();
 
     const soldCard = screen.getByText('Sold Out Concert').closest('article')!;
     expect(within(soldCard).getByRole('button', { name: /sold out/i })).toBeDisabled();
@@ -141,7 +150,7 @@ describe('Events Dashboard, Search & Ticket Booking', () => {
     renderDashboard();
     await screen.findByText('Symphony Gala');
 
-    await user.click(screen.getByRole('button', { name: /^details$/i }));
+    await user.click(screen.getByRole('button', { name: /^view details$/i }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Concert Hall')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: /^close$/i }));
@@ -211,6 +220,14 @@ describe('Events Dashboard, Search & Ticket Booking', () => {
     renderDashboard();
     await screen.findByText('Rock Night');
 
+    await user.click(screen.getByRole('button', { name: /^music$/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/events/search?category=music'),
+        expect.any(Object),
+      );
+    });
+
     await user.type(screen.getByLabelText(/search name/i), 'Jazz');
     await user.selectOptions(screen.getByLabelText(/category/i), 'concert');
     await user.type(screen.getByLabelText(/min price \(₹\)/i), '20');
@@ -218,13 +235,12 @@ describe('Events Dashboard, Search & Ticket Booking', () => {
     await user.click(screen.getByRole('button', { name: /^search$/i }));
 
     expect(await screen.findByText('Jazz Night')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
+    expect(fetchMock).toHaveBeenLastCalledWith(
       expect.stringContaining('/events/search?name=Jazz&category=concert&minPrice=20&maxPrice=60'),
       expect.any(Object),
     );
 
-    await user.click(screen.getByRole('button', { name: /reset/i }));
+    await user.click(screen.getByRole('button', { name: /reset filters/i }));
     expect(await screen.findByText('Rock Night')).toBeInTheDocument();
   });
 
@@ -275,7 +291,7 @@ describe('Events Dashboard, Search & Ticket Booking', () => {
     renderDashboard();
     await screen.findByText('Craft Summit');
 
-    await user.click(screen.getByRole('button', { name: /^book$/i }));
+    await user.click(screen.getByRole('button', { name: /^book now$/i }));
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getAllByText('₹25.50')).toHaveLength(2);

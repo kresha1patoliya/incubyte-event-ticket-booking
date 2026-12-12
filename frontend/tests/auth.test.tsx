@@ -91,6 +91,7 @@ describe('Authentication, Registration & Protected Routes', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /upcoming events/i })).toBeInTheDocument();
     });
+    expect(screen.getByTestId('user-avatar')).toHaveTextContent('A');
     expect(localStorage.getItem('etb_auth_token')).toBe(token);
   });
 
