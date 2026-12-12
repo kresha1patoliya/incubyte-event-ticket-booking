@@ -8,9 +8,9 @@ Generated from verified local runs of Vitest + Supertest (backend) and Vitest + 
 
 | Suite | Runner | Test Files | Tests Passed | Statements | Branches | Functions | Lines |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Backend** (`backend/`) | Vitest 5.1.2 + Supertest | 14 | **59 / 59** | 88.83% | 76.95% | 95.74% | 89.02% |
-| **Frontend** (`frontend/`) | Vitest 5.1.2 + RTL | 6 | **19 / 19** | 84.06% | 76.39% | 84.24% | 86.46% |
-| **Total** | — | **20** | **78 / 78** | — | — | — | — |
+| **Backend** (`backend/`) | Vitest 5.1.2 + Supertest | 15 | **61 / 61** | 88.83% | 76.95% | 95.74% | 89.02% |
+| **Frontend** (`frontend/`) | Vitest 5.1.2 + RTL | 7 | **21 / 21** | 84.21% | 78.44% | 84.88% | 86.55% |
+| **Total** | — | **22** | **82 / 82** | — | — | — | — |
 
 - **ESLint**: Passed (`0` errors) across both `backend` and `frontend`.
 - **TypeScript (`tsc`)**: Passed (`0` errors) across both `backend` and `frontend`.
@@ -18,10 +18,11 @@ Generated from verified local runs of Vitest + Supertest (backend) and Vitest + 
 
 ---
 
-## Backend Test Breakdown (14 Files, 59 Tests)
+## Backend Test Breakdown (15 Files, 61 Tests)
 
 | Test File | Tests | Scope Verified |
 |---|---:|---|
+| `tests/demoSeed.test.ts` | 2 | Idempotent seeding of 12 fictional demo events without duplicating or overwriting existing records |
 | `tests/money.test.ts` | 2 | INR paise minor-unit conversion (`100` paise per INR) and rounding edge cases |
 | `tests/health.test.ts` | 2 | Express `/api/health` + SQLite connectivity, env-based admin seed |
 | `tests/env.test.ts` | 2 | Required `JWT_SECRET` (min 16 chars), `JWT_EXPIRES_IN`, `DATABASE_URL` |
@@ -48,10 +49,11 @@ Generated from verified local runs of Vitest + Supertest (backend) and Vitest + 
 
 ---
 
-## Frontend Test Breakdown (6 Files, 19 Tests)
+## Frontend Test Breakdown (7 Files, 21 Tests)
 
 | Test File | Tests | Scope Verified |
 |---|---:|---|
+| `tests/categories.test.ts` | 2 | 9 category filter definitions and local category cover image mapping with fallback |
 | `tests/format.test.ts` | 1 | `en-IN` INR (`₹`) currency formatting via `Intl.NumberFormat` without USD conversion |
 | `tests/App.test.tsx` | 1 | App shell rendering & unauthenticated redirect to `/login` |
 | `tests/auth.test.tsx` | 6 | Login/register validation & API errors, session persistence, expired JWT redirect, `USER` vs `ADMIN` RBAC, Logout, mobile menu, `401` expiry handling |
@@ -62,10 +64,11 @@ Generated from verified local runs of Vitest + Supertest (backend) and Vitest + 
 ### Frontend Key Module Coverage (`@vitest/coverage-v8`)
 
 - `src/App.tsx`: `100%` statements / `100%` lines
-- `src/components/ConfirmDialog.tsx`, `EventDetailsModal.tsx`, `Modal.tsx`, `ProtectedRoute.tsx`: `100%` statements / `100%` lines
+- `src/components/CategoryIcon.tsx`, `ConfirmDialog.tsx`, `EventDetailsModal.tsx`, `Modal.tsx`, `ProtectedRoute.tsx`: `100%` statements / `100%` lines
 - `src/services/apiClient.ts`: `97.87%` statements / `100%` lines
 - `src/pages/LoginPage.tsx`: `93.33%` statements / `93.33%` lines
-- `src/pages/MyBookingsPage.tsx`: `88.09%` statements / `92.30%` lines
+- `src/pages/MyBookingsPage.tsx`: `89.58%` statements / `92.85%` lines
+- `src/utils/categories.ts`: `91.66%` statements / `100%` lines
 - `src/context/AuthContext.tsx`: `87.71%` statements / `87.03%` lines
 
 ---
@@ -77,5 +80,4 @@ Verified end-to-end against real running Express + Prisma/SQLite + React/Vite se
 - Admin Create, Edit, Add Seats, Details, and Delete workflows with `₹` ticket prices (`Ticket Price (₹)`).
 - Multi-filter event search & reset (`Min Price (₹)` / `Max Price (₹)`), booking with live INR totals (`₹`), and `My Bookings` cancellation with seat restoration.
 - Verified zero `$` currency symbols across all rendered UI views and accurate Indian Rupee formatting.
-- Full server stop/restart persistence check confirming SQLite state and user sessions survive application restarts.
-- Mobile (`390x844`) responsive layout and navigation menu toggle.
+- Verified across Desktop (`1440x900`), Tablet (`768x1024`), and Mobile (`390x844`) viewports with zero navbar overlap, zero horizontal overflow, and all local hero/category images (`15 / 15`) loaded cleanly.

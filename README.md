@@ -8,13 +8,13 @@ A full-stack **Event Ticket Booking System** built for the **Incubyte Software C
 
 ### Standard User Capabilities
 - **Authentication**: Register a standard `USER` account (`bcryptjs` password hashing) and sign in with JWT session persistence (`localStorage` + automatic expiration handling).
-- **Upcoming Events Dashboard**: Browse all upcoming events sorted chronologically, view event codes, categories, venues, ticket prices in Indian Rupees (`₹`), and remaining seats.
-- **Multi-Filter Search**: Filter upcoming events by name, venue, category, date range, and price range (with range validation and instant reset).
-- **Event Details & Booking**: Inspect full event details, preview live total price calculation, and reserve tickets (`Book` button is disabled when an event is sold out or has already started).
-- **My Bookings & Cancellation**: View personal booking history (`confirmed` / `cancelled`) and cancel eligible upcoming bookings with confirmation, automatically restoring seats.
+- **Upcoming Events & Hero Showcase**: Features a full-width purple/indigo Hero Banner (`Discover. Book. Experience.`) with real-data live statistics (available events, open seats, categories, lowest INR ticket price), 9 interactive category filter pills with Lucide icons, and responsive 4-column event cards displaying local cover artwork, INR (`₹`) pricing, seat availability indicators, `View Details`, and `Book Now`.
+- **Multi-Filter Search**: Filter upcoming events by category pill or dropdown, event name, venue, date range, and INR price range with instant result counts, empty-state Reset CTA, and backend validation.
+- **Event Details & Booking**: Inspect full event details, preview live total INR price calculation, and reserve tickets (`Book Now` automatically disables as `Sold Out` or `Started` when unavailable).
+- **My Bookings & Cancellation**: View summary reservation metrics (total bookings, confirmed count, tickets reserved, confirmed spend in INR), inspect booking cards, and cancel eligible upcoming bookings with confirmation, automatically restoring seats.
 
 ### Administrator Capabilities
-- **Role-Protected Admin Dashboard**: Accessible only to `ADMIN` users provisioned via secure environment-based seeding.
+- **Role-Protected Admin Dashboard**: Accessible only to `ADMIN` users provisioned via secure environment-based seeding, with live backend-computed inventory stats (`Total Events`, `Seats Open`, `Sold Out`, `Average Price`).
 - **Event Management**: Create events (with normalized unique `eventCode`, future `dateTime`, 2-decimal INR pricing stored in integer minor units / paise), edit event details, view event details, add additional seats (`add-seats`), and delete unbooked events (deletion is safely blocked with `409 Conflict` when bookings exist).
 
 ---
@@ -41,7 +41,7 @@ Follows a clean layered architecture separating transport, domain rules, and per
 ### Frontend (`frontend/src/`)
 - **Typed API Client** (`services/apiClient.ts`): Central `fetch` wrapper attaching Bearer tokens, mapping backend errors, and triggering logout on `401 Unauthorized`.
 - **Auth Session Context** (`context/AuthContext.tsx`): Manages authenticated user state, `localStorage` persistence, and client-side JWT expiration checks.
-- **Reusable Accessible UI** (`components/`, `pages/`): Shared `Modal`, `ConfirmDialog`, `EventDetailsModal`, `BookingModal`, `EventFormModal`, `AddSeatsModal`, `ProtectedRoute`, and responsive `Navbar`.
+- **Reusable Accessible UI** (`components/`, `pages/`, `utils/`): Shared `Modal`, `ConfirmDialog`, `EventCoverImage`, `CategoryIcon`, `EventDetailsModal`, `BookingModal`, `EventFormModal`, `AddSeatsModal`, `ProtectedRoute`, and responsive `Navbar` with user profile avatar and `lucide-react` icons.
 
 ---
 
@@ -54,7 +54,8 @@ Follows a clean layered architecture separating transport, domain rules, and per
 │   ├── prisma/
 │   │   ├── migrations/            # Prisma SQLite migrations
 │   │   ├── schema.prisma          # User, Event, Booking relational schema
-│   │   └── seed.ts                # Environment-driven ADMIN seed script
+│   │   ├── seed.ts                # Environment-driven ADMIN seed script
+│   │   └── seedDemoEvents.ts      # Idempotent 12 fictional demo events seed script
 │   ├── src/
 │   │   ├── config/                # Runtime environment validation (Zod)
 │   │   ├── controllers/           # HTTP request parsing & responses
@@ -66,16 +67,17 @@ Follows a clean layered architecture separating transport, domain rules, and per
 │   │   ├── services/              # Auth, Event, Booking, PasswordHasher, Token services
 │   │   ├── app.ts                 # Express app factory
 │   │   └── server.ts              # HTTP entry point
-│   └── tests/                     # 13 Vitest + Supertest integration/unit test files
+│   └── tests/                     # 15 Vitest + Supertest integration/unit test files
 ├── frontend/
+│   ├── public/images/             # Original local hero & category cover images
 │   ├── src/
-│   │   ├── components/            # Navbar, ProtectedRoute, reusable modals
+│   │   ├── components/            # Navbar, EventCoverImage, CategoryIcon, reusable modals
 │   │   ├── context/               # AuthContext & useAuth hook
 │   │   ├── pages/                 # Login, Register, Events, MyBookings, AdminDashboard
 │   │   ├── services/              # Typed backend API client
 │   │   ├── types/                 # API TypeScript interfaces
-│   │   └── utils/                 # Formatting & date helpers
-│   └── tests/                     # 5 Vitest + React Testing Library test files
+│   │   └── utils/                 # Formatting, category metadata, and date helpers
+│   └── tests/                     # 7 Vitest + React Testing Library test files
 ├── docs/
 │   ├── design-decisions.md        # Ambiguity resolutions & architectural justifications
 │   ├── test-report.md             # Detailed test suite & v8 coverage report
@@ -123,15 +125,19 @@ Edit `backend/.env` and set secure values for:
 
 *(Note on Windows PowerShell: if script execution policy blocks `npm`, run `npm.cmd` and `npx.cmd`, or execute from Command Prompt / Git Bash.)*
 
-### 3. Run Database Migrations & Seed Admin
+### 3. Run Database Migrations, Seed Admin & Optional Demo Showcase Events
 
 ```bash
 cd backend
 npx prisma generate
 npx prisma migrate deploy
 npm run seed
+# Optional: idempotently seed 12 fictional Ahmedabad & Gujarat demo events (preserves existing events/bookings)
+npm run seed:demo
 cd ..
 ```
+
+Or run the demo seed script directly from the repository root (`npm run seed:demo`). It skips any existing `eventCode` entries so re-running never deletes, overwrites, or duplicates existing events or bookings.
 
 ### 4. Run the Application Locally
 
@@ -185,8 +191,9 @@ All `/api/events*` and `/api/bookings*` endpoints require `Authorization: Bearer
 ```bash
 npm run lint        # ESLint across backend & frontend
 npm run typecheck   # TypeScript type checks across backend & frontend
-npm test            # Run all 78 backend + frontend tests
+npm test            # Run all 82 backend + frontend tests
 npm run build       # Production TypeScript & Vite builds
+npm run seed:demo   # Idempotently seed 12 fictional demo events
 ```
 
 Run with coverage reports:
@@ -196,8 +203,8 @@ npm run test:coverage --prefix frontend
 ```
 
 ### Verified Test & Coverage Results
-- **Backend**: **14 test files, 59/59 tests passed** — `88.83%` statements, `76.95%` branches, `95.74%` functions, `89.02%` lines.
-- **Frontend**: **6 test files, 19/19 tests passed** — `84.06%` statements, `76.39%` branches, `84.24%` functions, `86.46%` lines.
+- **Backend**: **15 test files, 61/61 tests passed** — `88.83%` statements, `76.95%` branches, `95.74%` functions, `89.02%` lines.
+- **Frontend**: **7 test files, 21/21 tests passed** — `84.21%` statements, `78.44%` branches, `84.88%` functions, `86.55%` lines.
 - Full suite details: [docs/test-report.md](docs/test-report.md).
 
 ### GitHub Actions CI
@@ -244,7 +251,7 @@ Every push and pull request to `main` runs [.github/workflows/ci.yml](.github/wo
   - **ChatGPT** (external AI guidance used by the candidate for high-level phase planning, review checklists, and prompt structuring).
 - **How They Were Used**:
   - Used ChatGPT externally to organize development phases, quality gates, and assessment review checklists.
-  - Used Antigravity throughout Phases 0–6 and the subsequent Indian Rupee (`INR` / `₹`) localization update to inspect requirements, scaffold the monorepo, write failing Red tests first across backend and frontend, implement clean SOLID services/repositories/components, diagnose and fix a CI SQLite `Socket timeout` under concurrent transactions, audit malformed-JSON error handling, switch currency formatting to `en-IN` INR without exchange-rate conversion, and verify live workflows and updated screenshots in Chromium.
+  - Used Antigravity throughout Phases 0–6, the Indian Rupee (`INR` / `₹`) localization update, and the visual platform upgrade to inspect requirements, scaffold the monorepo, write failing Red tests first across backend and frontend, implement clean SOLID services/repositories/components, generate original local category cover imagery, add idempotent demo showcase seeding, diagnose and fix a CI SQLite `Socket timeout` under concurrent transactions, audit malformed-JSON error handling, and verify Desktop/Tablet/Mobile workflows and updated screenshots in Chromium.
   - Every generated file, SQLite migration, test case, coverage report, security control, and Git commit was executed locally and manually verified in the terminal, browser, and GitHub Actions CI.
 - **Reflection**: Combining structured planning with disciplined Red-Green-Refactor TDD ensured AI assistance never bypassed testing or architectural clarity—each business rule (concurrent seat safety, minor-unit pricing, RBAC, double-cancel prevention, and session expiry) was proven by a failing test before implementation.
 - **Raw Session History**: Unedited Antigravity session transcripts (with only personal email, local machine user paths, and temporary local dev passwords redacted) are preserved in [prompts/](prompts/).
