@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -150,7 +150,8 @@ describe('Admin Dashboard Event Management', () => {
     await user.click(within(editDialog).getByRole('button', { name: /save event/i }));
 
     expect(await screen.findByText('Tech Meetup Updated')).toBeInTheDocument();
-    expect(screen.getByText('₹55.00')).toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(within(table).getByText('₹55.00')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /add seats/i }));
     const seatsDialog = screen.getByRole('dialog');
@@ -159,7 +160,9 @@ describe('Admin Dashboard Event Management', () => {
     await user.type(seatsInput, '50');
     await user.click(within(seatsDialog).getByRole('button', { name: /confirm seats/i }));
 
-    expect(await screen.findByText('75')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(table).getByText('75')).toBeInTheDocument();
+    });
   });
 
   it('deletes an event and displays conflict error when bookings exist', async () => {
