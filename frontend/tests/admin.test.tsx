@@ -91,6 +91,11 @@ describe('Admin Dashboard Event Management', () => {
 
     expect(await screen.findByText('Launch Gala')).toBeInTheDocument();
     expect(screen.getByText(/event created/i)).toBeInTheDocument();
+    const adminStats = screen.getByTestId('admin-stats');
+    expect(within(adminStats).getByText('Total Events')).toBeInTheDocument();
+    expect(within(adminStats).getByText('1')).toBeInTheDocument();
+    expect(within(adminStats).getByText('Seats Open')).toBeInTheDocument();
+    expect(within(adminStats).getByText('₹75.00')).toBeInTheDocument();
   });
 
   it('edits an existing event and adds seats', async () => {
