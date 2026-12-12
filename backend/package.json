@@ -17,7 +17,8 @@
     "test:coverage": "vitest run --coverage",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts",
+    "seed:demo": "tsx prisma/seedDemoEvents.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

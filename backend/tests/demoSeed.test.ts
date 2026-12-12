@@ -8,7 +8,7 @@ describe('Demo Events Seed Script (Idempotent)', () => {
 
   beforeAll(() => {
     prisma = setupTestDatabase();
-  });
+  }, 30000);
 
   beforeEach(async () => {
     await resetTestDatabase(prisma);
